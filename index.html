@@ -105,6 +105,34 @@ button,input,select,textarea { font:inherit; }
   .tab-panel { display:block !important; padding:0; }
   .panel { box-shadow:none; border:1px solid var(--line); }
 }
+/* ── Solutions Center ──────────────────────────────────────────── */
+.sc-layout { display:grid; grid-template-columns:320px 1fr; gap:14px; align-items:start; }
+@media(max-width:780px){ .sc-layout { grid-template-columns:1fr; } }
+.sc-seg { display:inline-flex; border:1.5px solid var(--blue); border-radius:6px; overflow:hidden; }
+.sc-seg-btn { padding:5px 14px; border:none; background:transparent; color:var(--blue); font-size:.8rem; font-weight:600; cursor:pointer; transition:background .15s,color .15s; }
+.sc-seg-btn.is-active { background:var(--blue); color:#fff; }
+.sc-yr-pill { padding:3px 11px; border-radius:20px; border:1.5px solid var(--line); background:transparent; color:var(--muted); font-size:.75rem; font-weight:600; cursor:pointer; transition:all .15s; }
+.sc-yr-pill.is-active { border-color:var(--blue); background:var(--blue); color:#fff; }
+.sc-diagram-title { font-size:.78rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px; }
+.sc-spec-row { display:flex; gap:12px; align-items:flex-start; padding:7px 0; border-bottom:1px solid var(--line); font-size:.82rem; }
+.sc-spec-row:last-of-type { border-bottom:none; }
+.sc-spec-lbl { min-width:110px; color:var(--muted); font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.03em; padding-top:1px; }
+.sc-spec-link { color:var(--blue); text-decoration:none; font-weight:600; }
+.sc-spec-link:hover { text-decoration:underline; }
+.sc-spec-num { margin-left:6px; font-size:.72rem; color:var(--muted); background:#f4f6f9; border-radius:3px; padding:1px 4px; }
+/* ── Product / guide links ─────────────────────────────────────── */
+.plink { color:var(--blue); text-decoration:none; font-weight:inherit; }
+.plink:hover { text-decoration:underline; }
+/* ── Takeoff sections ──────────────────────────────────────────── */
+.sec-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 6px 3px 8px; border-radius:20px; border:1.5px solid var(--line); background:var(--surface-alt,#f4f6f9); cursor:pointer; transition:all .15s; }
+.sec-chip.is-active { border-color:var(--blue); background:var(--blue); color:#fff; }
+.sec-chip-name { border:none; background:transparent; font-size:.78rem; font-weight:600; cursor:pointer; outline:none; color:inherit; min-width:60px; }
+.sec-chip.is-active .sec-chip-name { color:#fff; }
+.sec-chip-area { font-size:.7rem; color:inherit; opacity:.75; }
+.sec-chip-del { border:none; background:none; cursor:pointer; color:inherit; opacity:.6; font-size:1rem; line-height:1; padding:0 2px; }
+.sec-chip-del:hover { opacity:1; }
+.load-item { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:5px; cursor:pointer; font-size:.82rem; border:1px solid var(--line); background:var(--bg); }
+.load-item:hover { background:var(--surface-alt,#f4f6f9); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
@@ -145,6 +173,7 @@ button,input,select,textarea { font:inherit; }
   <button class="tab-btn is-active" onclick="switchTab('coverage')">Coverage Rates</button>
   <button class="tab-btn" onclick="switchTab('warranty')">Warranty Systems</button>
   <button class="tab-btn" onclick="switchTab('takeoff')">Takeoff Estimator</button>
+  <button class="tab-btn" onclick="switchTab('solutions')">Solutions Center</button>
 </nav>
 
 <!-- COVERAGE RATES TAB -->
@@ -175,6 +204,18 @@ button,input,select,textarea { font:inherit; }
     <div class="form-grid">
       <label class="field"><span>Project Type</span><select class="f-select" id="wProjType" onchange="renderWarranty()"></select></label>
       <label class="field"><span>Material / Substrate Type</span><select class="f-select" id="wMaterial" onchange="renderWarranty()"></select></label>
+      <label class="field"><span>Warranty Year</span>
+        <select class="f-select" id="wYear" onchange="renderWarranty()">
+          <option value="">All years</option>
+          <option value="10">10-year</option>
+          <option value="15">15-year</option>
+          <option value="20">20-year</option>
+          <option value="25">25-year</option>
+          <option value="30" selected>30-year</option>
+          <option value="35">35-year</option>
+          <option value="40">40-year</option>
+        </select>
+      </label>
     </div>
   </div>
   <div id="warrantyResults"></div>
@@ -182,6 +223,28 @@ button,input,select,textarea { font:inherit; }
 
 <!-- TAKEOFF ESTIMATOR TAB -->
 <div id="tab-takeoff" class="tab-panel">
+
+  <!-- PROJECT PANEL -->
+  <div class="panel" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <span style="font-size:.85rem;font-weight:700;color:var(--blue)">PROJECT</span>
+      <input type="text" class="f-input" id="tProjectName" placeholder="Project name..." style="max-width:220px;flex:1" onchange="toSaveActive()">
+      <button class="btn-secondary" style="white-space:nowrap" onclick="toAddSection()">+ Add Section</button>
+      <button class="btn-secondary" style="white-space:nowrap" onclick="toSaveProject()">Save</button>
+      <button class="btn-secondary" style="white-space:nowrap" onclick="toShowLoad()">Load</button>
+    </div>
+    <div id="tSectionChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:28px">
+      <span style="font-size:.78rem;color:var(--muted)">No sections — click <strong>+ Add Section</strong> to start.</span>
+    </div>
+    <div id="tLoadDialog" style="display:none;margin-top:10px;border:1px solid var(--line);border-radius:6px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:.8rem;font-weight:700;color:var(--blue)">LOAD PROJECT</span>
+        <button class="btn-secondary" style="padding:2px 8px;font-size:.8rem" onclick="document.getElementById('tLoadDialog').style.display='none'">Close</button>
+      </div>
+      <div id="tLoadList" style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
+    </div>
+  </div>
+
   <div class="panel">
     <div class="panel-hdr"><h3>Project Area</h3></div>
     <div class="form-grid">
@@ -201,6 +264,7 @@ button,input,select,textarea { font:inherit; }
       </label>
       <label class="field"><span>Waste Factor</span>
         <select class="f-select" id="tWaste" onchange="renderTakeoffResults()">
+          <option value="0">0% (no waste)</option>
           <option value="5">5%</option>
           <option value="10" selected>10%</option>
           <option value="15">15%</option>
@@ -228,6 +292,90 @@ button,input,select,textarea { font:inherit; }
   </div>
 
   <div id="takeoffResults"></div>
+</div>
+
+<!-- SOLUTIONS CENTER TAB -->
+<div id="tab-solutions" class="tab-panel">
+
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+    <div class="sc-seg" id="scModeBar">
+      <button class="sc-seg-btn is-active" onclick="scSetMode('new',this)">New System</button>
+      <button class="sc-seg-btn" onclick="scSetMode('overlay',this)">Existing + New</button>
+    </div>
+    <div style="display:flex;gap:5px;align-items:center;margin-left:auto;flex-wrap:wrap;">
+      <span style="font-size:.78rem;font-weight:600;color:var(--muted);">WARRANTY:</span>
+      <div style="display:flex;gap:5px;">
+        <button class="sc-yr-pill" onclick="scSetYr(10,this)">10 yr</button>
+        <button class="sc-yr-pill" onclick="scSetYr(15,this)">15 yr</button>
+        <button class="sc-yr-pill" onclick="scSetYr(20,this)">20 yr</button>
+        <button class="sc-yr-pill" onclick="scSetYr(25,this)">25 yr</button>
+        <button class="sc-yr-pill is-active" onclick="scSetYr(30,this)">30 yr</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sc-layout">
+    <div class="panel" style="margin-bottom:0;padding:14px 16px;">
+      <div style="font-size:.8rem;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px;">System Configuration</div>
+      <div class="form-grid" style="grid-template-columns:1fr;gap:10px;">
+        <label class="field"><span>System Category</span>
+          <select class="f-select" id="scCat" onchange="scCategoryChange()">
+            <option value="mb">Low Slope Modified Bitumen</option>
+            <option value="kee">KEE Hybrid</option>
+            <option value="bur">BUR with Gravel Surface</option>
+            <option value="metal">Metal Systems</option>
+          </select>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label class="field"><span>Build Order</span><select class="f-select" id="scBuild" onchange="scUpdate()"></select></label>
+          <label class="field"><span>Warranty Type</span><select class="f-select" id="scWarrType" onchange="scUpdate()"></select></label>
+        </div>
+        <label class="field"><span>Cap Sheet / Membrane</span><select class="f-select" id="scCap" onchange="scCapChange()"></select></label>
+        <label class="field"><span>System Assembly</span><select class="f-select" id="scSys" onchange="scUpdate()"></select></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label class="field"><span>Cap Sheet Adhesive</span><select class="f-select" id="scCapAdh" onchange="scUpdate()"></select></label>
+          <label class="field"><span>Base Sheet</span><select class="f-select" id="scBase" onchange="scUpdate()"></select></label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label class="field"><span>Base Sheet Adhesive</span><select class="f-select" id="scBaseAdh" onchange="scUpdate()"></select></label>
+          <label class="field"><span>Surfacing</span><select class="f-select" id="scSurf" onchange="scUpdate()"></select></label>
+        </div>
+        <div id="scExFlds" style="display:none;border-top:2px solid var(--orange);margin-top:4px;padding-top:12px;">
+          <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--orange);margin-bottom:10px;">Existing System (Before)</div>
+          <div style="display:grid;gap:8px;">
+            <label class="field"><span>Existing Cap / Membrane</span>
+              <select class="f-select" id="scExCap" onchange="scUpdate()">
+                <option>Firestone SBS Cap Sheet</option><option>Firestone UltraPly TPO (60 mil)</option>
+                <option>Firestone EPDM (60 mil)</option><option>Johns Manville DynaLastic SBS</option>
+                <option>GAF Liberty SBS Cap</option><option>GAF EverGuard TPO</option>
+                <option>Carlisle SynTec SBS Cap</option><option>Carlisle Sure-Weld TPO</option>
+                <option>Polyglass Elastoflex Cap Sheet</option><option>BUR – Gravel Surface</option>
+                <option>BUR – Mineral Cap Sheet</option><option>Unknown / Other</option>
+              </select>
+            </label>
+            <label class="field"><span>Existing Base / Interply</span>
+              <select class="f-select" id="scExBase" onchange="scUpdate()">
+                <option>Glass Fiber Base Sheet</option><option>Polyester Base Sheet</option>
+                <option>BUR Interply (Type VI)</option><option>No base (single-ply)</option>
+                <option>Unknown / Other</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel" style="margin-bottom:12px;padding:14px 16px;">
+        <div class="sc-diagram-title">Roof Cross-Section</div>
+        <div id="scDiagramWrap"></div>
+      </div>
+      <div class="panel" style="padding:14px 16px;">
+        <div style="font-size:.8rem;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;">System Specification</div>
+        <div id="scSpecSummary"></div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 </div><!-- /app-content -->
@@ -308,182 +456,182 @@ const productChoiceVariants = {
 };
 
 const productNumberDetails = {
-  "4701":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":648,"coopPrice":641.52},
-  "4702":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":697,"coopPrice":690.03},
-  "4360":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":364,"coopPrice":360.36},
-  "4365":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":375,"coopPrice":371.25},
-  "4376":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":356,"coopPrice":352.44},
-  "4377":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":334,"coopPrice":330.66},
-  "4377-G-P-80":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":417,"coopPrice":412.83},
-  "4383":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":429,"coopPrice":424.71},
-  "4384":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":453,"coopPrice":448.47},
-  "4385-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":506,"coopPrice":500.94},
-  "4901":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":466,"coopPrice":461.34},
-  "4902-S":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":514,"coopPrice":508.86},
-  "4902":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":491,"coopPrice":486.09},
-  "4357":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\"","seriesPrice":498,"coopPrice":493.02},
-  "4358-W":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":572,"coopPrice":566.28},
-  "4950":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\"","seriesPrice":580,"coopPrice":574.20},
-  "4951-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":632,"coopPrice":625.68},
-  "4125":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\"","seriesPrice":457,"coopPrice":452.43},
-  "4364":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":319,"coopPrice":315.81},
-  "4369":{"coverage":"75 sq. ft./roll","perPallet":"30","size":"26' 2\" x 3' 3\"","seriesPrice":297,"coopPrice":294.03},
-  "9504-24":{"coverage":"150 sq. ft./roll","perPallet":"40","size":"24\" x 100'","seriesPrice":1815,"coopPrice":1796.85},
-  "9904-24":{"coverage":"150 sq. ft./roll","perPallet":"40","size":"24\" x 100'","seriesPrice":1932,"coopPrice":1912.68},
-  "9500-25":{"coverage":"200 sq. ft./roll","perPallet":"15","size":"8' x 25'","seriesPrice":1804,"coopPrice":1785.96},
-  "9500":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":7210,"coopPrice":7137.90},
-  "9525":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":7556,"coopPrice":7480.44},
-  "9525-50":{"coverage":"400 sq. ft./roll","perPallet":"6","size":"8' x 50'","seriesPrice":3780,"coopPrice":3742.20},
-  "9500-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'","seriesPrice":3609,"coopPrice":3572.91},
-  "9501-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":1813,"coopPrice":1794.87},
-  "9901-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":2516,"coopPrice":2490.84},
-  "9504-R":{"coverage":"Utility roll","perPallet":"96","size":"Verify","seriesPrice":476,"coopPrice":471.24},
-  "9904-R":{"coverage":"Utility roll","perPallet":"96","size":"Verify","seriesPrice":579,"coopPrice":573.21},
-  "9600":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":8911,"coopPrice":8821.89},
-  "9600-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'","seriesPrice":4456,"coopPrice":4411.44},
-  "9601-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":3103,"coopPrice":3071.97},
-  "9700":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":7049,"coopPrice":6978.51},
-  "9700-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'","seriesPrice":3525,"coopPrice":3489.75},
-  "9701-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":2200,"coopPrice":2178.00},
-  "4113-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":353,"coopPrice":349.47},
-  "4143-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":290,"coopPrice":287.10},
-  "4145-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":395,"coopPrice":391.05},
-  "4144-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":297,"coopPrice":294.03},
-  "4112":{"coverage":"300 sq. ft./roll","perPallet":"20","size":"108' x 3'","seriesPrice":201,"coopPrice":198.99},
-  "4116":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"72' x 3'","seriesPrice":211,"coopPrice":208.89},
-  "4122":{"coverage":"500 sq. ft./roll","perPallet":"20","size":"180' x 3'","seriesPrice":206,"coopPrice":203.94},
-  "4121":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"68' 7\" x 3' 3\"","seriesPrice":376,"coopPrice":372.24},
-  "4114":{"coverage":"150 sq. ft./roll","perPallet":"20","size":"51' x 3' 3\"","seriesPrice":395,"coopPrice":391.05},
-  "4411-120":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":285,"coopPrice":282.15},
-  "4411-80-PRM":{"coverage":"150 sq. ft./roll","perPallet":"24","size":"51' 4\" x 3' 3\"","seriesPrice":341,"coopPrice":337.59},
-  "4411-80":{"coverage":"150 sq. ft./roll","perPallet":"25","size":"51' 4\" x 3' 3\"","seriesPrice":236.35,"coopPrice":233.99},
-  "51-5411":{"coverage":"100 sq. ft./roll","perPallet":"Verify","size":"34' 8\" x 3' 3\"","seriesPrice":213.17,"coopPrice":211.04},
-  "4879":{"coverage":"1,000 sq. ft./roll","perPallet":"25","size":"324' x 3' 4\"","seriesPrice":503,"coopPrice":497.97},
-  "4876":{"coverage":"1,000 sq. ft./roll","perPallet":"25","size":"324' x 3' 4\"","seriesPrice":464,"coopPrice":459.36},
-  "7343-5":{"coverage":"FC 4-5 gal./sq.; RST 6-8 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-applied coal tar adhesive","seriesPrice":351,"coopPrice":347.49},
-  "7824-5":{"coverage":"5-6 gal./100 sq. ft.; flashing approx. 7 LF/gal. at 8 in. x 1/4 in.","perPallet":"36","size":"5 gal. pail","application":"Trowel-grade flashing mastic","seriesPrice":304,"coopPrice":300.96},
-  "7616-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Asphalt/coal tar primer","seriesPrice":224,"coopPrice":221.76},
-  "7612-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Asphaltic primer","seriesPrice":185,"coopPrice":183.15},
-  "7612-55":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"4","size":"55 gal. drum","application":"Asphaltic primer","seriesPrice":1913,"coopPrice":1893.87},
-  "7619-5":{"coverage":"0.50-1.0 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Low-VOC asphaltic primer","seriesPrice":189,"coopPrice":187.11},
-  "7619-55":{"coverage":"0.50-1.0 gal./100 sq. ft.","perPallet":"4","size":"55 gal. drum","application":"Low-VOC asphaltic primer","seriesPrice":1837,"coopPrice":1818.63},
-  "21110-G":{"coverage":"1 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil bleed blocker primer","seriesPrice":532,"coopPrice":526.68},
-  "21100-G":{"coverage":"Reference Technical Data Sheet","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil Eliminator","seriesPrice":539,"coopPrice":533.61},
-  "21105-G":{"coverage":"Reference Technical Data Sheet","perPallet":"4","size":"50 gal. drum","application":"Cool-Sil Eliminator","seriesPrice":5377,"coopPrice":5323.23},
-  "21030-G":{"coverage":"1/3 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil single-ply primer","seriesPrice":1080,"coopPrice":1069.20},
-  "21155-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil spray white","seriesPrice":887,"coopPrice":878.13,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
-  "21145-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil spray gray","seriesPrice":887,"coopPrice":878.13,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
-  "21055-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Cool-Sil spray white","seriesPrice":9732,"coopPrice":9634.68},
-  "21055-G-GRY":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Cool-Sil spray gray","seriesPrice":9732,"coopPrice":9634.68},
-  "21070-G":{"coverage":"Localized detail use: 1.5-2.0 gal./sq.","perPallet":"Verify","size":"5 gal. pail","application":"Cool-Sil Skylight Sealer","seriesPrice":1396,"coopPrice":1382.04},
-  "7828-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus white","seriesPrice":850,"coopPrice":841.50,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
-  "7828-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus white","seriesPrice":9254,"coopPrice":9161.46},
-  "7837-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus base coat","seriesPrice":850,"coopPrice":841.50,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
-  "7837-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus base coat","seriesPrice":9254,"coopPrice":9161.46},
-  "7838-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus WC","seriesPrice":1079,"coopPrice":1068.21},
-  "7838-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus WC","seriesPrice":11722,"coopPrice":11604.78},
-  "7839-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus WC base coat","seriesPrice":1078,"coopPrice":1067.22},
-  "7839-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus WC base coat","seriesPrice":11709,"coopPrice":11591.91},
+  "4701":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4702":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\""},
+  "4360":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4365":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\""},
+  "4376":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4377":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\""},
+  "4377-G-P-80":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\""},
+  "4383":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\""},
+  "4384":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\""},
+  "4385-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\""},
+  "4901":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4902-S":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\""},
+  "4902":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\""},
+  "4357":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\""},
+  "4358-W":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\""},
+  "4950":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\""},
+  "4951-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\""},
+  "4125":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\""},
+  "4364":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4369":{"coverage":"75 sq. ft./roll","perPallet":"30","size":"26' 2\" x 3' 3\""},
+  "9504-24":{"coverage":"150 sq. ft./roll","perPallet":"40","size":"24\" x 100'"},
+  "9904-24":{"coverage":"150 sq. ft./roll","perPallet":"40","size":"24\" x 100'"},
+  "9500-25":{"coverage":"200 sq. ft./roll","perPallet":"15","size":"8' x 25'"},
+  "9500":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'"},
+  "9525":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'"},
+  "9525-50":{"coverage":"400 sq. ft./roll","perPallet":"6","size":"8' x 50'"},
+  "9500-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'"},
+  "9501-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'"},
+  "9901-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'"},
+  "9504-R":{"coverage":"Utility roll","perPallet":"96","size":"Verify"},
+  "9904-R":{"coverage":"Utility roll","perPallet":"96","size":"Verify"},
+  "9600":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'"},
+  "9600-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'"},
+  "9601-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'"},
+  "9700":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'"},
+  "9700-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'"},
+  "9701-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'"},
+  "4113-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4143-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4145-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4144-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4112":{"coverage":"300 sq. ft./roll","perPallet":"20","size":"108' x 3'"},
+  "4116":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"72' x 3'"},
+  "4122":{"coverage":"500 sq. ft./roll","perPallet":"20","size":"180' x 3'"},
+  "4121":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"68' 7\" x 3' 3\""},
+  "4114":{"coverage":"150 sq. ft./roll","perPallet":"20","size":"51' x 3' 3\""},
+  "4411-120":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\""},
+  "4411-80-PRM":{"coverage":"150 sq. ft./roll","perPallet":"24","size":"51' 4\" x 3' 3\""},
+  "4411-80":{"coverage":"150 sq. ft./roll","perPallet":"25","size":"51' 4\" x 3' 3\""},
+  "51-5411":{"coverage":"100 sq. ft./roll","perPallet":"Verify","size":"34' 8\" x 3' 3\""},
+  "4879":{"coverage":"1,000 sq. ft./roll","perPallet":"25","size":"324' x 3' 4\""},
+  "4876":{"coverage":"1,000 sq. ft./roll","perPallet":"25","size":"324' x 3' 4\""},
+  "7343-5":{"coverage":"FC 4-5 gal./sq.; RST 6-8 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-applied coal tar adhesive"},
+  "7824-5":{"coverage":"5-6 gal./100 sq. ft.; flashing approx. 7 LF/gal. at 8 in. x 1/4 in.","perPallet":"36","size":"5 gal. pail","application":"Trowel-grade flashing mastic"},
+  "7616-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Asphalt/coal tar primer"},
+  "7612-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Asphaltic primer"},
+  "7612-55":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"4","size":"55 gal. drum","application":"Asphaltic primer"},
+  "7619-5":{"coverage":"0.50-1.0 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Low-VOC asphaltic primer"},
+  "7619-55":{"coverage":"0.50-1.0 gal./100 sq. ft.","perPallet":"4","size":"55 gal. drum","application":"Low-VOC asphaltic primer"},
+  "21110-G":{"coverage":"1 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil bleed blocker primer"},
+  "21100-G":{"coverage":"Reference Technical Data Sheet","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil Eliminator"},
+  "21105-G":{"coverage":"Reference Technical Data Sheet","perPallet":"4","size":"50 gal. drum","application":"Cool-Sil Eliminator"},
+  "21030-G":{"coverage":"1/3 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil single-ply primer"},
+  "21155-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil spray white","wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "21145-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil spray gray","wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "21055-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Cool-Sil spray white"},
+  "21055-G-GRY":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Cool-Sil spray gray"},
+  "21070-G":{"coverage":"Localized detail use: 1.5-2.0 gal./sq.","perPallet":"Verify","size":"5 gal. pail","application":"Cool-Sil Skylight Sealer"},
+  "7828-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus white","wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "7828-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus white"},
+  "7837-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus base coat","wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "7837-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus base coat"},
+  "7838-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus WC"},
+  "7838-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus WC"},
+  "7839-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus WC base coat"},
+  "7839-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus WC base coat"},
   "7835":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"Verify","size":"Verify","application":"White-Knight WC"},
-  "7336-5":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-process adhesive","seriesPrice":176,"coopPrice":174.24},
-  "7339-5":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-process adhesive","seriesPrice":176,"coopPrice":174.24},
-  "7342-5":{"coverage":"Reference Data Sheet","perPallet":"36","size":"5 gal. pail","application":"Protective coating","seriesPrice":185,"coopPrice":183.15},
-  "7476-5-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Pyramic Plus LO base coat","seriesPrice":557,"coopPrice":551.43},
-  "7475-5-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Pyramic Plus LO","seriesPrice":557,"coopPrice":551.43},
-  "7480-5-U":{"coverage":"Reference Data Sheet; total system typically 2.0-3.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"StrataMax White","seriesPrice":610,"coopPrice":603.90},
-  "7485-5-U":{"coverage":"Reference Data Sheet; total system typically 2.0-3.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"StrataMax Gray","seriesPrice":610,"coopPrice":603.90},
-  "7411-5":{"coverage":"0.5-0.75 gal./100 sq. ft. two coats","perPallet":"36","size":"5 gal. pail","application":"Garla-Brite aluminum roof coating","seriesPrice":350,"coopPrice":346.50},
-  "7421-5":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Silver Shield aluminum asphalt roof coating","seriesPrice":413,"coopPrice":408.87},
-  "9332-CR":{"coverage":"Approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"Verify","size":"Cartridge","application":"Asphalt mastic/sealant","seriesPrice":14,"coopPrice":13.86},
-  "2139-3":{"coverage":"Approx. 20-30 LF per tube at 1/4 in. bead","perPallet":"Verify","size":"3 gal. pail","application":"Green-Lock Sealant XL White","seriesPrice":605,"coopPrice":598.95},
-  "7305-5-S":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","seriesPrice":564,"coopPrice":558.36},
-  "7340":{"coverage":"IP 25 lb./sq.; FC 60 lb./sq.","perPallet":"18","size":"100 lb. keg","seriesPrice":214,"coopPrice":211.86},
-  "4341":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":447,"coopPrice":442.53},
-  "4342":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":472,"coopPrice":467.28},
-  "4343-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":527,"coopPrice":521.73},
-  "4150":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"33' 8\" x 3' 4\"","seriesPrice":400,"coopPrice":396.00},
-  "4363-40-G":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"68' 7\" x 3' 3\"","seriesPrice":459,"coopPrice":454.41},
-  "4133":{"coverage":"200 sq. ft./roll","perPallet":"30","size":"73' x 36\"","seriesPrice":397,"coopPrice":393.03},
-  "4134":{"coverage":"225 sq. ft./roll","perPallet":"25","size":"75' x 39\"","seriesPrice":521,"coopPrice":515.79},
-  "4135":{"coverage":"200 sq. ft./roll","perPallet":"20","size":"67' x 39\"","seriesPrice":508,"coopPrice":502.92},
-  "4840-6":{"coverage":"75 sq. ft./roll","perPallet":"N/A","size":"150' x 6\"","seriesPrice":94,"coopPrice":93.06},
-  "4879-12":{"coverage":"300 sq. ft./roll","perPallet":"N/A","size":"300' x 12\"","seriesPrice":285,"coopPrice":282.15},
-  "4876-12":{"coverage":"300 sq. ft./roll","perPallet":"N/A","size":"300' x 12\"","seriesPrice":286,"coopPrice":283.14},
-  "4876-4":{"coverage":"100 sq. ft./roll","perPallet":"N/A","size":"300' x 4\"","seriesPrice":122,"coopPrice":120.78},
-  "4876-6":{"coverage":"150 sq. ft./roll","perPallet":"N/A","size":"300' x 6\"","seriesPrice":151,"coopPrice":149.49},
-  "6340-12":{"coverage":"N/A","perPallet":"N/A","size":"12\" x 50'","seriesPrice":447,"coopPrice":442.53},
-  "6340-RL":{"coverage":"N/A","perPallet":"N/A","size":"4\" x 50'","seriesPrice":177,"coopPrice":175.23},
-  "6340-6":{"coverage":"N/A","perPallet":"N/A","size":"6\" x 50'","seriesPrice":228,"coopPrice":225.72},
-  "7343-55":{"coverage":"FC 4-5 gal./sq.; RST 6-8 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Black-Knight Cold applied coal tar","seriesPrice":3605,"coopPrice":3568.95},
-  "5307-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR Base Coating","seriesPrice":659,"coopPrice":652.41},
-  "5309-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR Seam Sealer","seriesPrice":616,"coopPrice":609.84},
-  "5301-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR White Coating","seriesPrice":713,"coopPrice":705.87},
-  "7341-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Energizer BK","seriesPrice":403,"coopPrice":398.97},
-  "7341-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Energizer BK","seriesPrice":4155,"coopPrice":4113.45},
-  "7826-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Energizer LO","seriesPrice":574,"coopPrice":568.26},
-  "7826-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Energizer LO","seriesPrice":6030,"coopPrice":5969.70},
-  "7110-3":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"Flashing Bond","seriesPrice":126,"coopPrice":124.74},
-  "7110-5":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Flashing Bond","seriesPrice":170,"coopPrice":168.30},
-  "7311-5":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Flashing Bond WG","seriesPrice":164,"coopPrice":162.36},
-  "7300-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"Garla-Block 2K","seriesPrice":607,"coopPrice":600.93},
-  "7635-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Garla-Block","seriesPrice":319,"coopPrice":315.81},
-  "9332-3":{"coverage":"Thickness dependent; approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"36","size":"3 gal. pail","application":"Garla-Flex mastic sealant","seriesPrice":180,"coopPrice":178.20},
-  "9332-5":{"coverage":"Thickness dependent; approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"36","size":"5 gal. pail","application":"Garla-Flex mastic sealant","seriesPrice":277,"coopPrice":274.23},
-  "7306-3-S":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"3.5 gal. pail","application":"Green-Lock Plus Flashing Adhesive","seriesPrice":476,"coopPrice":471.24},
-  "7347":{"coverage":"Reference Application Guide","perPallet":"36","size":"cartridge","application":"Insul-Lock HR","seriesPrice":555,"coopPrice":549.45},
-  "7348-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Insul-Lock HR Primer","seriesPrice":332,"coopPrice":328.68},
-  "7310-3":{"coverage":"3 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"KEE-Lock Flashing Adhesive","seriesPrice":562,"coopPrice":556.38},
-  "7350-10":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"box set","application":"KEE-Lock Foam","seriesPrice":1671,"coopPrice":1654.29},
-  "7350-30":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"30 gal. drum set","application":"KEE-Lock Foam drum","seriesPrice":5223,"coopPrice":5170.77},
-  "7370-10":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"box kit","application":"KEE-Lock Spatter Spray","seriesPrice":2512,"coopPrice":2486.88},
-  "7848-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"LiquiTec","seriesPrice":1140,"coopPrice":1128.60},
-  "7847-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"LiquiTec Base Coat","seriesPrice":1140,"coopPrice":1128.60},
-  "7875-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"LiquiTec FG Gray","seriesPrice":760,"coopPrice":752.40},
-  "7870-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"LiquiTec FG White","seriesPrice":760,"coopPrice":752.40},
-  "21140-G":{"coverage":"0.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Metal Roof Primer","seriesPrice":390,"coopPrice":386.10},
-  "7640-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Pro-Stop FR","seriesPrice":734,"coopPrice":726.66},
-  "7476-55-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Pyramic Plus LO base coat","seriesPrice":6068,"coopPrice":6007.32},
-  "7475-55-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Pyramic Plus LO","seriesPrice":6068,"coopPrice":6007.32},
-  "1531-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat","seriesPrice":3808,"coopPrice":3769.92},
-  "1532-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat PVDF Primer","seriesPrice":1831,"coopPrice":1812.69},
-  "1530-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat Primer","seriesPrice":1184,"coopPrice":1172.16},
-  "5702-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Revitalizer","seriesPrice":188,"coopPrice":186.12},
-  "5702-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Revitalizer","seriesPrice":1790,"coopPrice":1772.10},
-  "5701-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Revitalizer Metal","seriesPrice":204,"coopPrice":201.96},
-  "5701-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Revitalizer Metal","seriesPrice":1962,"coopPrice":1942.38},
-  "7630-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"SA Primer","seriesPrice":416,"coopPrice":411.84},
-  "7425-3":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"Silver Flash","seriesPrice":206,"coopPrice":203.94},
-  "7425-5":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Silver Flash","seriesPrice":246,"coopPrice":243.54},
-  "7468-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Solex","seriesPrice":2079,"coopPrice":2058.21},
-  "7468-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Solex","seriesPrice":20482,"coopPrice":20277.18},
-  "1643-5-PNT":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Custom Color","seriesPrice":1154,"coopPrice":1142.46},
-  "1643-5-GRY-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Gray","seriesPrice":718,"coopPrice":710.82},
-  "1643-5-SND-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Sandstone","seriesPrice":718,"coopPrice":710.82},
-  "1643-5-WHT-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat White","seriesPrice":718,"coopPrice":710.82},
-  "7817-3":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"Tuff-Flash Plus LO","seriesPrice":712,"coopPrice":704.88},
-  "7342-55":{"coverage":"Reference Data Sheet","perPallet":"4","size":"55 gal. drum","application":"WeatherScreen protective coating","seriesPrice":1868,"coopPrice":1849.32},
-  "7336-55":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Weatherking cold-process adhesive","seriesPrice":1804,"coopPrice":1785.96},
-  "7338-5":{"coverage":"4-6 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Weatherking Flashing Adhesive","seriesPrice":190,"coopPrice":188.10},
-  "7339-55":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Weatherking Plus WC cold-process adhesive","seriesPrice":1804,"coopPrice":1785.96},
-  "7810-5":{"coverage":"6-8 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Wet-Cote","seriesPrice":213,"coopPrice":210.87},
-  "7828-MB-PNT-KIT":{"coverage":"N/A","perPallet":"N/A","size":"kit","application":"White-Knight Plus MB Adhesion Kit","seriesPrice":318,"coopPrice":314.82},
-  "2144":{"coverage":"Approx. 20-30 LF at 1/4 in. bead","perPallet":"Verify","size":"10 oz. tube","application":"All-Sil Clear sealant","seriesPrice":23,"coopPrice":22.77},
-  "2144-BLK":{"coverage":"Approx. 20-30 LF at 1/4 in. bead","perPallet":"Verify","size":"10 oz. tube","application":"All-Sil Black sealant","seriesPrice":23,"coopPrice":22.77},
-  "2144-20-BLK":{"coverage":"Approx. 10-15 LF at 1/4 in. bead","perPallet":"Verify","size":"20 oz. sausage","application":"All-Sil Black sealant 20oz","seriesPrice":41,"coopPrice":40.59},
-  "2144-20-BRNZ":{"coverage":"Approx. 10-15 LF at 1/4 in. bead","perPallet":"Verify","size":"20 oz. sausage","application":"All-Sil Bronze sealant 20oz","seriesPrice":41,"coopPrice":40.59},
-  "6341":{"coverage":"N/A","perPallet":"Verify","size":"10/case","application":"Butyl sealing tape","seriesPrice":372,"coopPrice":368.28},
-  "1650-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Gar-Rock","seriesPrice":203,"coopPrice":200.97},
-  "95-C-IC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Inside Corner","seriesPrice":1230,"coopPrice":1217.70},
-  "99-C-IC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Inside Corner Gray","seriesPrice":1230,"coopPrice":1217.70},
-  "95-C-OC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Outside Corner","seriesPrice":1230,"coopPrice":1217.70},
-  "99-C-OC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Outside Corner Gray","seriesPrice":1230,"coopPrice":1217.70},
-  "95-C-TJ-4":{"coverage":"N/A","perPallet":"100","size":"100/case","application":"KEE-Stone T-Joint","seriesPrice":873,"coopPrice":864.27},
-  "99-C-TJ-4":{"coverage":"N/A","perPallet":"100","size":"100/case","application":"KEE-Stone Reverse T-Joint","seriesPrice":873,"coopPrice":864.27},
-  "2512-3-U":{"coverage":"1/3 gal./100 sq. ft.","perPallet":"48","size":"3 gal. pail","application":"FC Primer","seriesPrice":652,"coopPrice":645.48},
-  "7352":{"coverage":"IP 25 lb./sq.; FC 60 lb./sq.","perPallet":"40","size":"50 lb. keg","application":"Garlastic KM Plus","seriesPrice":258,"coopPrice":255.42},
-  "21040-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil HB Gray","seriesPrice":800,"coopPrice":792.00},
-  "21050-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil HB White","seriesPrice":800,"coopPrice":792.00},
-  "21060-G":{"coverage":"Reference Application Guide","perPallet":"80","size":"2 gal. pail","application":"Cool-Sil Flashing Grade","seriesPrice":595,"coopPrice":589.05},
+  "7336-5":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-process adhesive"},
+  "7339-5":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-process adhesive"},
+  "7342-5":{"coverage":"Reference Data Sheet","perPallet":"36","size":"5 gal. pail","application":"Protective coating"},
+  "7476-5-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Pyramic Plus LO base coat"},
+  "7475-5-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Pyramic Plus LO"},
+  "7480-5-U":{"coverage":"Reference Data Sheet; total system typically 2.0-3.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"StrataMax White"},
+  "7485-5-U":{"coverage":"Reference Data Sheet; total system typically 2.0-3.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"StrataMax Gray"},
+  "7411-5":{"coverage":"0.5-0.75 gal./100 sq. ft. two coats","perPallet":"36","size":"5 gal. pail","application":"Garla-Brite aluminum roof coating"},
+  "7421-5":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Silver Shield aluminum asphalt roof coating"},
+  "9332-CR":{"coverage":"Approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"Verify","size":"Cartridge","application":"Asphalt mastic/sealant"},
+  "2139-3":{"coverage":"Approx. 20-30 LF per tube at 1/4 in. bead","perPallet":"Verify","size":"3 gal. pail","application":"Green-Lock Sealant XL White"},
+  "7305-5-S":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail"},
+  "7340":{"coverage":"IP 25 lb./sq.; FC 60 lb./sq.","perPallet":"18","size":"100 lb. keg"},
+  "4341":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\""},
+  "4342":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\""},
+  "4343-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\""},
+  "4150":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"33' 8\" x 3' 4\""},
+  "4363-40-G":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"68' 7\" x 3' 3\""},
+  "4133":{"coverage":"200 sq. ft./roll","perPallet":"30","size":"73' x 36\""},
+  "4134":{"coverage":"225 sq. ft./roll","perPallet":"25","size":"75' x 39\""},
+  "4135":{"coverage":"200 sq. ft./roll","perPallet":"20","size":"67' x 39\""},
+  "4840-6":{"coverage":"75 sq. ft./roll","perPallet":"N/A","size":"150' x 6\""},
+  "4879-12":{"coverage":"300 sq. ft./roll","perPallet":"N/A","size":"300' x 12\""},
+  "4876-12":{"coverage":"300 sq. ft./roll","perPallet":"N/A","size":"300' x 12\""},
+  "4876-4":{"coverage":"100 sq. ft./roll","perPallet":"N/A","size":"300' x 4\""},
+  "4876-6":{"coverage":"150 sq. ft./roll","perPallet":"N/A","size":"300' x 6\""},
+  "6340-12":{"coverage":"N/A","perPallet":"N/A","size":"12\" x 50'"},
+  "6340-RL":{"coverage":"N/A","perPallet":"N/A","size":"4\" x 50'"},
+  "6340-6":{"coverage":"N/A","perPallet":"N/A","size":"6\" x 50'"},
+  "7343-55":{"coverage":"FC 4-5 gal./sq.; RST 6-8 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Black-Knight Cold applied coal tar"},
+  "5307-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR Base Coating"},
+  "5309-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR Seam Sealer"},
+  "5301-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR White Coating"},
+  "7341-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Energizer BK"},
+  "7341-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Energizer BK"},
+  "7826-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Energizer LO"},
+  "7826-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Energizer LO"},
+  "7110-3":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"Flashing Bond"},
+  "7110-5":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Flashing Bond"},
+  "7311-5":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Flashing Bond WG"},
+  "7300-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"Garla-Block 2K"},
+  "7635-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Garla-Block"},
+  "9332-3":{"coverage":"Thickness dependent; approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"36","size":"3 gal. pail","application":"Garla-Flex mastic sealant"},
+  "9332-5":{"coverage":"Thickness dependent; approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"36","size":"5 gal. pail","application":"Garla-Flex mastic sealant"},
+  "7306-3-S":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"3.5 gal. pail","application":"Green-Lock Plus Flashing Adhesive"},
+  "7347":{"coverage":"Reference Application Guide","perPallet":"36","size":"cartridge","application":"Insul-Lock HR"},
+  "7348-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Insul-Lock HR Primer"},
+  "7310-3":{"coverage":"3 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"KEE-Lock Flashing Adhesive"},
+  "7350-10":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"box set","application":"KEE-Lock Foam"},
+  "7350-30":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"30 gal. drum set","application":"KEE-Lock Foam drum"},
+  "7370-10":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"box kit","application":"KEE-Lock Spatter Spray"},
+  "7848-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"LiquiTec"},
+  "7847-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"LiquiTec Base Coat"},
+  "7875-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"LiquiTec FG Gray"},
+  "7870-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"LiquiTec FG White"},
+  "21140-G":{"coverage":"0.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Metal Roof Primer"},
+  "7640-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Pro-Stop FR"},
+  "7476-55-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Pyramic Plus LO base coat"},
+  "7475-55-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Pyramic Plus LO"},
+  "1531-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat"},
+  "1532-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat PVDF Primer"},
+  "1530-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat Primer"},
+  "5702-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Revitalizer"},
+  "5702-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Revitalizer"},
+  "5701-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Revitalizer Metal"},
+  "5701-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Revitalizer Metal"},
+  "7630-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"SA Primer"},
+  "7425-3":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"Silver Flash"},
+  "7425-5":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Silver Flash"},
+  "7468-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Solex"},
+  "7468-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Solex"},
+  "1643-5-PNT":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Custom Color"},
+  "1643-5-GRY-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Gray"},
+  "1643-5-SND-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Sandstone"},
+  "1643-5-WHT-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat White"},
+  "7817-3":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"Tuff-Flash Plus LO"},
+  "7342-55":{"coverage":"Reference Data Sheet","perPallet":"4","size":"55 gal. drum","application":"WeatherScreen protective coating"},
+  "7336-55":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Weatherking cold-process adhesive"},
+  "7338-5":{"coverage":"4-6 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Weatherking Flashing Adhesive"},
+  "7339-55":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Weatherking Plus WC cold-process adhesive"},
+  "7810-5":{"coverage":"6-8 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Wet-Cote"},
+  "7828-MB-PNT-KIT":{"coverage":"N/A","perPallet":"N/A","size":"kit","application":"White-Knight Plus MB Adhesion Kit"},
+  "2144":{"coverage":"Approx. 20-30 LF at 1/4 in. bead","perPallet":"Verify","size":"10 oz. tube","application":"All-Sil Clear sealant"},
+  "2144-BLK":{"coverage":"Approx. 20-30 LF at 1/4 in. bead","perPallet":"Verify","size":"10 oz. tube","application":"All-Sil Black sealant"},
+  "2144-20-BLK":{"coverage":"Approx. 10-15 LF at 1/4 in. bead","perPallet":"Verify","size":"20 oz. sausage","application":"All-Sil Black sealant 20oz"},
+  "2144-20-BRNZ":{"coverage":"Approx. 10-15 LF at 1/4 in. bead","perPallet":"Verify","size":"20 oz. sausage","application":"All-Sil Bronze sealant 20oz"},
+  "6341":{"coverage":"N/A","perPallet":"Verify","size":"10/case","application":"Butyl sealing tape"},
+  "1650-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Gar-Rock"},
+  "95-C-IC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Inside Corner"},
+  "99-C-IC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Inside Corner Gray"},
+  "95-C-OC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Outside Corner"},
+  "99-C-OC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Outside Corner Gray"},
+  "95-C-TJ-4":{"coverage":"N/A","perPallet":"100","size":"100/case","application":"KEE-Stone T-Joint"},
+  "99-C-TJ-4":{"coverage":"N/A","perPallet":"100","size":"100/case","application":"KEE-Stone Reverse T-Joint"},
+  "2512-3-U":{"coverage":"1/3 gal./100 sq. ft.","perPallet":"48","size":"3 gal. pail","application":"FC Primer"},
+  "7352":{"coverage":"IP 25 lb./sq.; FC 60 lb./sq.","perPallet":"40","size":"50 lb. keg","application":"Garlastic KM Plus"},
+  "21040-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil HB Gray"},
+  "21050-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil HB White"},
+  "21060-G":{"coverage":"Reference Application Guide","perPallet":"80","size":"2 gal. pail","application":"Cool-Sil Flashing Grade"},
 };
 
 const productNames = {
@@ -901,6 +1049,113 @@ function warrantyOptions(material, projectType) {
   };
 }
 
+// ── Product URL map ───────────────────────────────────────────────────────────
+const PROD_URLS = {
+  "4701":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/Optimax",
+  "4702":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/Optimax",
+  "4360":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-FR-Mineral",
+  "4365":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-FR-Mineral",
+  "4376":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-Plus-FR-Mineral",
+  "4377":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-Plus-FR-Mineral",
+  "4383":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-IV-Plus-UV-Mineral",
+  "4384":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-IV-Plus-UV-Mineral",
+  "4385-W":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-IV-Plus-UV-Mineral",
+  "4341":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-IV-Plus-UV-Mineral",
+  "4342":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-IV-Plus-UV-Mineral",
+  "4343-W":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-IV-Plus-UV-Mineral",
+  "4901":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/stressply-legacy-fr-mineral",
+  "4902":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/stressply-legacy-fr-mineral",
+  "4902-S":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/stressply-legacy-fr-mineral",
+  "4950":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-Max-FR-Mineral",
+  "4951-W":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-Max-FR-Mineral",
+  "4357":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-EUV-FR-Mineral",
+  "4358-W":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-EUV-FR-Mineral",
+  "4125":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/StressPly-SA-FR-Mineral",
+  "4364":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/VersiPly-80-Mineral",
+  "4369":"https://www.garlandco.com/products/membranes-and-capsheets/modified-bitumen/VersiPly-80-Mineral",
+  "9500":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+  "9500-25":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+  "9500-50":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+  "9525":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+  "9525-50":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+  "9501-NF":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-NF-60-Flashing",
+  "9601-NF":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-NF-60-Flashing",
+  "9701-NF":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-NF-60-Flashing",
+  "9901-NF":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-NF-60-Flashing",
+  "9504-R":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-Utility-Roll",
+  "9904-R":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/KEE-Stone-Utility-Roll",
+  "9600":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/kee-stone-hp",
+  "9600-50":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/kee-stone-hp",
+  "9700":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/kee-stone-legacy",
+  "9700-50":"https://www.garlandco.com/products/membranes-and-capsheets/kee-thermoplastic/kee-stone-legacy",
+  "4363-40-G":"https://www.garlandco.com/products/base-and-ply-sheets/VersiPly-40",
+  "4113-P":"https://www.garlandco.com/products/base-and-ply-sheets/HPR-Torch-Applied",
+  "4112":"https://www.garlandco.com/products/base-and-ply-sheets/HPR-Glasbase",
+  "4116":"https://www.garlandco.com/products/base-and-ply-sheets/HPR-Glasbase",
+  "4122":"https://www.garlandco.com/products/base-and-ply-sheets/HPR-Glasfelt",
+  "4121":"https://www.garlandco.com/products/base-and-ply-sheets/HPR-Tri-Base-Premium",
+  "4114":"https://www.garlandco.com/products/base-and-ply-sheets/HPR-SA-FR-Base-Sheet",
+  "4143-80-P":"https://www.garlandco.com/products/base-and-ply-sheets/FlexBase-80-Base-Sheet-Roofing",
+  "4144-80-P":"https://www.garlandco.com/products/base-and-ply-sheets/FlexBase-Plus-80",
+  "4145-80-P":"https://www.garlandco.com/products/base-and-ply-sheets/FlexBase-E-80",
+  "4411-80-PRM":"https://www.garlandco.com/products/base-and-ply-sheets/StressBase-80-Plus",
+  "4411-80":"https://www.garlandco.com/products/base-and-ply-sheets/StressBase-80-120",
+  "4411-120":"https://www.garlandco.com/products/base-and-ply-sheets/StressBase-80-120",
+  "51-5411":"https://www.garlandco.com/products/base-and-ply-sheets/Ultra-Shield",
+  "4150":"https://www.garlandco.com/products/base-and-ply-sheets/SA-Base-IV",
+  "4879":"https://www.garlandco.com/products/accessories/Grip-Polyester",
+  "4876":"https://www.garlandco.com/products/accessories/Grip-Polyester",
+  "4876-4":"https://www.garlandco.com/products/accessories/Grip-Polyester",
+  "4876-6":"https://www.garlandco.com/products/accessories/Grip-Polyester",
+  "4876-12":"https://www.garlandco.com/products/accessories/Grip-Polyester",
+  "4879-12":"https://www.garlandco.com/products/accessories/Grip-Polyester",
+  "4840-6":"https://www.garlandco.com/products/accessories/GarMesh",
+  "6340-12":"https://www.garlandco.com/products/accessories/UniBond-ST",
+  "6340-RL":"https://www.garlandco.com/products/accessories/UniBond-ST",
+  "6340-6":"https://www.garlandco.com/products/accessories/UniBond-ST",
+  "1650-5":"https://www.garlandco.com/products/accessories/Gar-Rock",
+  "95-C-IC-1NR":"https://www.garlandco.com/products/accessories/KEE-Stone-Prefabricated-Accessories",
+  "99-C-IC-1NR":"https://www.garlandco.com/products/accessories/KEE-Stone-Prefabricated-Accessories",
+  "95-C-OC-1NR":"https://www.garlandco.com/products/accessories/KEE-Stone-Prefabricated-Accessories",
+  "99-C-OC-1NR":"https://www.garlandco.com/products/accessories/KEE-Stone-Prefabricated-Accessories",
+  "95-C-TJ-4":"https://www.garlandco.com/products/accessories/KEE-Stone-Prefabricated-Accessories",
+  "99-C-TJ-4":"https://www.garlandco.com/products/accessories/KEE-Stone-Prefabricated-Accessories",
+  "7305-5-S":"https://www.garlandco.com/products/adhesives/green-lock-plus",
+  "7306-3-S":"https://www.garlandco.com/products/adhesives/Green-Lock-Plus-Flashing",
+  "7310-3":"https://www.garlandco.com/products/adhesives/KEE-Lock_Flashing_Adhesive",
+  "7338-5":"https://www.garlandco.com/products/adhesives/Weatherking-Flashing-Adhesive",
+  "7339-5":"https://www.garlandco.com/products/adhesives/Weatherking-Plus-WC",
+  "7339-55":"https://www.garlandco.com/products/adhesives/Weatherking-Plus-WC",
+  "7336-5":"https://www.garlandco.com/products/adhesives/Weatherking-Plus-WC",
+  "7336-55":"https://www.garlandco.com/products/adhesives/Weatherking-Plus-WC",
+  "7347":"https://www.garlandco.com/products/adhesives/Insul-Lock-HR",
+  "7340":"https://www.garlandco.com/products/adhesives/HPR-All-Temp",
+  "7370-10":"https://www.garlandco.com/products/adhesives/KEE-Lock-Spatter-Spray",
+  "7350-10":"https://www.garlandco.com/products/adhesives/KEE-Lock-Foam",
+  "7350-30":"https://www.garlandco.com/products/adhesives/KEE-Lock-Foam",
+  "7352":"https://www.garlandco.com/products/adhesives/Garlastic-KM-Plus",
+  "7110-3":"https://www.garlandco.com/products/mastics/Flashing-Bond",
+  "7110-5":"https://www.garlandco.com/products/mastics/Flashing-Bond",
+  "7311-5":"https://www.garlandco.com/products/mastics/Flashing-Bond",
+  "7817-3":"https://www.garlandco.com/products/mastics/Tuff-Flash-Plus-LO",
+  "7824-5":"https://www.garlandco.com/products/mastics/Black-Knight-Black-Stallion-Mastic",
+  "9332-3":"https://www.garlandco.com/products/mastics/Garla-Flex",
+  "9332-5":"https://www.garlandco.com/products/mastics/Garla-Flex",
+  "9332-CR":"https://www.garlandco.com/products/mastics/Garla-Flex",
+  "7425-3":"https://www.garlandco.com/products/mastics/Silver-Flash",
+  "7425-5":"https://www.garlandco.com/products/mastics/Silver-Flash",
+};
+
+const APP_GUIDE_URL = "https://www.garlandco.com/resources/";
+
+function fmtCovLink(cov) {
+  if (!cov) return "—";
+  if (/ref.*app.*guide|application.*guide|see.*guide/i.test(cov)) {
+    return `<a href="${APP_GUIDE_URL}" target="_blank" rel="noopener" class="plink" title="View Garland Application Guides">Reference Application Guide ↗</a>`;
+  }
+  return esc(cov);
+}
+
 function findProduct(name) {
   if (!name) return null;
   const norm = normalize(name);
@@ -923,8 +1178,8 @@ function findProduct(name) {
   }
   if (!found) return null;
   const det = productNumberDetails[found.number];
-  if (!det) return { number: found.number, name, coverage: null, size: null, seriesPrice: null };
-  return { number: found.number, name: det.application || productNames[found.number] || name, ...det };
+  if (!det) return { number: found.number, name, coverage: null, size: null };
+  return { number: found.number, name: det.application || productNames[found.number] || name, url: PROD_URLS[found.number] || null, ...det };
 }
 
 function calcQty(detail, area) {
@@ -1195,7 +1450,7 @@ function renderCoverage() {
       html += `<tr>
         <td class="pnum">${esc(item.number)}</td>
         <td>${item.url ? `<a class="pname plink" href="${item.url}" target="_blank" rel="noopener noreferrer">${esc(item.name)}</a>` : `<span class="pname">${esc(item.name)}</span>`}</td>
-        <td>${esc(item.coverage)}${item.wetMil?`<div class="wetmil">${esc(item.wetMil)}</div>`:""}</td>
+        <td>${fmtCovLink(item.coverage)}${item.wetMil?`<div class="wetmil">${esc(item.wetMil)}</div>`:""}</td>
         <td>${esc(item.size)}</td>
         <td>${esc(item.perPallet)}</td>
       </tr>`;
@@ -1223,8 +1478,14 @@ function renderWarranty() {
     return;
   }
 
+  const _wYr = parseInt(document.getElementById("wYear")?.value||"",10)||0;
+  const filteredSystems = material.systems.filter(sys => !_wYr || (sys.terms||[]).includes(_wYr));
+  if (!filteredSystems.length) {
+    resultsEl.innerHTML = `<div class="empty">No systems found for a ${_wYr ? `${_wYr}-year` : ""} warranty. Try a different year filter.</div>`;
+    return;
+  }
   let html = "";
-  material.systems.forEach(sys => {
+  filteredSystems.forEach(sys => {
     const terms = (sys.terms||[]).map(t=>`${t}-year`).join(", ");
     html += `<div class="panel" style="margin-bottom:12px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap">
@@ -1381,8 +1642,8 @@ function renderTakeoffResults() {
     }
     const prod = findProduct(comp.name);
     const qtyResult = prod && !comp.noCalc ? calcQty(prod, area) : null;
-    const price = prod?.seriesPrice || null;
-    const total = (qtyResult && price) ? qtyResult.qty * price : null;
+    const price = null;
+    const total = null;
     return {
       ...comp,
       pnum: prod?.number || "—",
@@ -1390,12 +1651,13 @@ function renderTakeoffResults() {
       coverage: prod?.coverage || "",
       qty: qtyResult?.qty || null,
       unit: qtyResult?.unit || (prod ? "See coverage" : "—"),
+      url: prod?.url || null,
       price,
       total,
     };
   });
 
-  const hasPrice = rows.some(r => r.total != null);
+  const hasPrice = false;
   const grandTotal = rows.reduce((s,r) => s + (r.total||0), 0);
 
   let html = `<div class="panel">
@@ -1424,9 +1686,9 @@ function renderTakeoffResults() {
     const qtyCell = r.qty ? `<strong>${r.qty.toLocaleString()}</strong>` : `<span class="na-qty">—</span>`;
     html += `<tr>
       <td style="color:var(--muted);font-size:0.78rem;white-space:nowrap">${esc(r.role)}</td>
-      <td class="pname">${esc(r.display||r.name)}</td>
+      <td class="pname">${r.url?`<a href="${r.url}" target="_blank" rel="noopener" class="plink">${esc(r.display||r.name)}</a>`:esc(r.display||r.name)}</td>
       <td class="pnum">${esc(r.pnum)}</td>
-      <td style="font-size:0.78rem;color:var(--muted)">${esc(r.coverage||"—")}</td>
+      <td style="font-size:0.78rem;color:var(--muted)">${fmtCovLink(r.coverage||"")}</td>
       <td>${qtyCell}</td>
       <td style="font-size:0.78rem">${esc(r.unit||"—")}</td>
       ${hasPrice?`<td>${r.price?fmt$(r.price):`<span class="na-qty">—</span>`}</td><td>${r.total?fmt$(r.total):`<span class="na-qty">—</span>`}</td>`:""}
@@ -1441,10 +1703,438 @@ function renderTakeoffResults() {
   }
 
   html += `</tbody></table></div>
-    <p class="price-note">Quantities are estimates based on catalog coverage rates and may vary. Confirm coverage rates, waste factors, and package yields against current product TDS and project specification before ordering. Pricing reflects 2027 Series Price Book. Contact your Garland building envelope representative for current pricing and availability.</p>
+    <p class="price-note">Quantities are estimates based on catalog coverage rates and may vary. Confirm coverage rates, waste factors, and package yields against current product TDS and project specification before ordering. Contact your Garland building envelope representative for current pricing and availability.</p>
   </div>`;
 
   resultsEl.innerHTML = html;
+}
+
+// ══ Takeoff: Multi-Section Projects ══════════════════════════════════════════
+
+let _TO = { projectName:"", sections:[], activeSectionId:null };
+
+function toInit() { _TO={projectName:"",sections:[],activeSectionId:null}; toRenderSections(); }
+
+function toAddSection() {
+  toSaveActive();
+  const id = Date.now();
+  _TO.sections.push({ id, name:`Section ${_TO.sections.length+1}`,
+    area:"", slope:"0", waste:"10", projType:"New Roof/Reroof",
+    material:"", system:"", capSheet:"", capAdh:"", baseSheet:"",
+    baseAdh:"", surfacing:"", primer:"" });
+  _TO.activeSectionId = id;
+  document.getElementById("tArea").value = "";
+  document.getElementById("tSlope").value = "0";
+  document.getElementById("tWaste").value = "10";
+  toRenderSections();
+  renderTakeoffSystem();
+}
+
+function toSetActive(id) {
+  if (_TO.activeSectionId !== id) toSaveActive();
+  _TO.activeSectionId = id;
+  const sec = _TO.sections.find(s => s.id === id);
+  if (!sec) return;
+  document.getElementById("tArea").value  = sec.area  || "";
+  document.getElementById("tSlope").value = sec.slope || "0";
+  document.getElementById("tWaste").value = sec.waste || "10";
+  toRenderSections();
+  renderTakeoffSystem();
+}
+
+function toSaveActive() {
+  if (!_TO.activeSectionId) return;
+  const sec = _TO.sections.find(s => s.id === _TO.activeSectionId);
+  if (!sec) return;
+  sec.area      = document.getElementById("tArea")?.value      || "";
+  sec.slope     = document.getElementById("tSlope")?.value     || "0";
+  sec.waste     = document.getElementById("tWaste")?.value     || "10";
+  sec.projType  = document.getElementById("tProjType")?.value  || "";
+  sec.material  = document.getElementById("tMaterial")?.value  || "";
+  sec.system    = document.getElementById("tSystem")?.value    || "";
+  sec.capSheet  = document.getElementById("tCapSheet")?.value  || "";
+  sec.capAdh    = document.getElementById("tCapAdh")?.value    || "";
+  sec.baseSheet = document.getElementById("tBaseSheet")?.value || "";
+  sec.baseAdh   = document.getElementById("tBaseAdh")?.value   || "";
+  sec.surfacing = document.getElementById("tSurfacing")?.value || "";
+  sec.primer    = document.getElementById("tPrimer")?.value    || "";
+  const nameEl  = document.getElementById(`sni_${_TO.activeSectionId}`);
+  if (nameEl) sec.name = nameEl.value || sec.name;
+}
+
+function toDeleteSection(id) {
+  toSaveActive();
+  _TO.sections = _TO.sections.filter(s => s.id !== id);
+  if (_TO.activeSectionId === id) {
+    _TO.activeSectionId = _TO.sections[0]?.id || null;
+    if (_TO.activeSectionId) toSetActive(_TO.activeSectionId);
+    else { toRenderSections(); document.getElementById("takeoffResults").innerHTML=""; }
+  } else toRenderSections();
+}
+
+function toRenderSections() {
+  const el = document.getElementById("tSectionChips");
+  if (!el) return;
+  if (!_TO.sections.length) {
+    el.innerHTML=`<span style="font-size:.78rem;color:var(--muted)">No sections — click <strong>+ Add Section</strong> to start.</span>`;
+    return;
+  }
+  el.innerHTML = _TO.sections.map(sec => {
+    const isA = sec.id === _TO.activeSectionId;
+    const areaLbl = sec.area ? ` · ${Math.round(Number(sec.area)).toLocaleString()} sf` : "";
+    return `<div class="sec-chip${isA?" is-active":""}" onclick="toSetActive(${sec.id})">
+      <input id="sni_${sec.id}" class="sec-chip-name" value="${esc(sec.name)}"
+        onclick="event.stopPropagation()" onchange="event.stopPropagation()"
+        style="width:${Math.max(60,sec.name.length*8+10)}px">
+      <span class="sec-chip-area">${esc(areaLbl)}</span>
+      <button class="sec-chip-del" onclick="event.stopPropagation();toDeleteSection(${sec.id})">×</button>
+    </div>`;
+  }).join("");
+}
+
+function toSaveProject() {
+  toSaveActive();
+  const name = (document.getElementById("tProjectName")?.value||"").trim() || "Untitled Project";
+  document.getElementById("tProjectName").value = name;
+  _TO.projectName = name;
+  const projects = JSON.parse(localStorage.getItem("garland_to_projects")||"{}");
+  projects[name] = { name, saved:new Date().toISOString(), sections:_TO.sections };
+  localStorage.setItem("garland_to_projects", JSON.stringify(projects));
+  const btn = document.querySelector('[onclick="toSaveProject()"]');
+  if (btn) { const o=btn.textContent; btn.textContent="Saved ✓"; setTimeout(()=>btn.textContent=o,1800); }
+  toRenderSections();
+}
+
+function toShowLoad() {
+  const projects = JSON.parse(localStorage.getItem("garland_to_projects")||"{}");
+  const keys = Object.keys(projects);
+  const listEl = document.getElementById("tLoadList");
+  if (!listEl) return;
+  if (!keys.length) {
+    listEl.innerHTML=`<div style="font-size:.8rem;color:var(--muted);padding:4px">No saved projects yet.</div>`;
+  } else {
+    listEl.innerHTML = keys.sort((a,b)=>a.localeCompare(b)).map(k => {
+      const p=projects[k], d=new Date(p.saved).toLocaleDateString(), n=(p.sections||[]).length;
+      return `<div class="load-item">
+        <span style="font-weight:600;flex:1" onclick="toDoLoad('${k.replace(/'/g,"\\'")}')">${esc(k)}</span>
+        <span style="font-size:.72rem;color:var(--muted)">${n} section${n!==1?"s":""} · ${d}</span>
+        <button class="btn-secondary" style="padding:1px 7px;font-size:.72rem" onclick="toDeleteProject('${k.replace(/'/g,"\\'")}')">Delete</button>
+      </div>`;
+    }).join("");
+  }
+  document.getElementById("tLoadDialog").style.display="block";
+}
+
+function toDoLoad(name) {
+  const projects = JSON.parse(localStorage.getItem("garland_to_projects")||"{}");
+  const proj = projects[name];
+  if (!proj) return;
+  _TO.projectName = name;
+  _TO.sections = (proj.sections||[]).map(s=>({...s,id:s.id||Date.now()+Math.random()}));
+  document.getElementById("tProjectName").value = name;
+  document.getElementById("tLoadDialog").style.display="none";
+  _TO.activeSectionId = _TO.sections[0]?.id || null;
+  toRenderSections();
+  if (_TO.activeSectionId) toSetActive(_TO.activeSectionId);
+}
+
+function toDeleteProject(name) {
+  if (!confirm(`Delete project "${name}"?`)) return;
+  const projects = JSON.parse(localStorage.getItem("garland_to_projects")||"{}");
+  delete projects[name];
+  localStorage.setItem("garland_to_projects",JSON.stringify(projects));
+  toShowLoad();
+}
+
+// ══ Solutions Center ══════════════════════════════════════════════════════════
+
+const SCD = {
+  buildOrders:{
+    mb:   ["Cap sheet first (std 2-ply)","All torch-applied","All cold-process","All self-adhered"],
+    kee:  ["Fully adhered (KEE-Lock Foam)","Fully adhered (KEE-Lock Spatter Spray)"],
+    bur:  ["4-ply hot asphalt","3-ply hot asphalt"],
+    metal:["Primer → Base coat → Finish coat"],
+  },
+  warrantyTypes:{
+    mb:   ["Garland System NDL","Garland Premium NDL","Garland Standard Warranty"],
+    kee:  ["Garland System NDL","Garland Premium NDL","Garland Standard Warranty"],
+    bur:  ["Garland Standard Warranty","Garland Limited Warranty"],
+    metal:["Garland Standard Warranty"],
+  },
+  caps:[
+    {id:"4950",  name:"StressPly Max FR Mineral",         cat:"mb",  minYr:30,dfApp:"cold",   apps:["cold","torch","sa"]},
+    {id:"4951-W",name:"StressPly Max White FR Mineral",   cat:"mb",  minYr:30,dfApp:"cold",   apps:["cold","sa"]},
+    {id:"4383",  name:"StressPly IV Plus UV Mineral",     cat:"mb",  minYr:25,dfApp:"torch",  apps:["torch"]},
+    {id:"4384",  name:"StressPly IV Plus Mineral",        cat:"mb",  minYr:25,dfApp:"torch",  apps:["torch"]},
+    {id:"4901",  name:"StressPly Legacy FR Mineral",      cat:"mb",  minYr:25,dfApp:"cold",   apps:["cold","torch","sa"]},
+    {id:"4902",  name:"StressPly Legacy White FR Mineral",cat:"mb",  minYr:25,dfApp:"cold",   apps:["cold","sa"]},
+    {id:"4357",  name:"StressPly EUV FR Mineral",         cat:"mb",  minYr:20,dfApp:"cold",   apps:["cold","torch","sa"]},
+    {id:"4358-W",name:"StressPly EUV White FR Mineral",   cat:"mb",  minYr:20,dfApp:"cold",   apps:["cold","sa"]},
+    {id:"4376",  name:"StressPly Plus FR Mineral",        cat:"mb",  minYr:20,dfApp:"cold",   apps:["cold","torch","sa"]},
+    {id:"4377",  name:"StressPly Plus White FR Mineral",  cat:"mb",  minYr:20,dfApp:"cold",   apps:["cold","sa"]},
+    {id:"4360",  name:"StressPly FR Mineral",             cat:"mb",  minYr:15,dfApp:"cold",   apps:["cold","torch"]},
+    {id:"4365",  name:"StressPly White FR Mineral",       cat:"mb",  minYr:15,dfApp:"cold",   apps:["cold"]},
+    {id:"4341",  name:"StressPly IV Plus Mineral",        cat:"mb",  minYr:20,dfApp:"torch",  apps:["torch"]},
+    {id:"4125",  name:"StressPly SA FR Mineral",          cat:"mb",  minYr:20,dfApp:"sa",     apps:["sa"]},
+    {id:"4364",  name:"VersiPly 80 Mineral",              cat:"mb",  minYr:15,dfApp:"cold",   apps:["cold","sa"]},
+    {id:"4701",  name:"OptiMax FR Mineral",               cat:"mb",  minYr:10,dfApp:"cold",   apps:["cold","torch","sa"]},
+    {id:"4702",  name:"OptiMax White FR Mineral",         cat:"mb",  minYr:10,dfApp:"cold",   apps:["cold","sa"]},
+    {id:"9500",  name:"KEE-Stone FB 60",                  cat:"kee", minYr:20,dfApp:"adhered",apps:["adhered"]},
+    {id:"9600",  name:"KEE-Stone HP",                     cat:"kee", minYr:25,dfApp:"adhered",apps:["adhered"]},
+    {id:"9700",  name:"KEE-Stone Legacy",                 cat:"kee", minYr:20,dfApp:"adhered",apps:["adhered"]},
+    {id:"bur4",  name:"4-Ply BUR / HPR GlasFelt",         cat:"bur", minYr:20,dfApp:"hot",    apps:["hot"]},
+    {id:"bur3",  name:"3-Ply BUR / HPR GlasBase",         cat:"bur", minYr:15,dfApp:"hot",    apps:["hot"]},
+    {id:"m-rmer",name:"R-Mer Shield Metal Panel",         cat:"metal",minYr:30,dfApp:"panel",  apps:["panel"]},
+    {id:"m-loc", name:"R-Mer Loc Metal Panel",            cat:"metal",minYr:20,dfApp:"panel",  apps:["panel"]},
+    {id:"m-tuff",name:"Tuff-Coat (fluid-applied)",        cat:"metal",minYr:10,dfApp:"spray",  apps:["spray"]},
+    {id:"m-cs",  name:"Cool-Sil Metal (fluid-applied)",   cat:"metal",minYr:10,dfApp:"spray",  apps:["spray"]},
+  ],
+  systems:{
+    "4950":["StressPly Max 2-Ply SA System","StressPly Max 2-Ply Torch System","StressPly Max 2-Ply Cold System"],
+    "4951-W":["StressPly Max White 2-Ply SA System"],
+    "4383":["StressPly IV Plus 2-Ply Torch System"],
+    "4384":["StressPly IV Plus Mineral 2-Ply Torch System"],
+    "4901":["StressPly Legacy 2-Ply SA System","StressPly Legacy 2-Ply Cold System","StressPly Legacy 2-Ply Torch System"],
+    "4902":["StressPly Legacy White 2-Ply SA System","StressPly Legacy White 2-Ply Cold System"],
+    "4357":["StressPly EUV 2-Ply Cold System","StressPly EUV 2-Ply Torch System","StressPly EUV 2-Ply SA System"],
+    "4358-W":["StressPly EUV White 2-Ply SA System","StressPly EUV White 2-Ply Cold System"],
+    "4376":["StressPly Plus 2-Ply Cold System","StressPly Plus 2-Ply Torch System","StressPly Plus 2-Ply SA System"],
+    "4377":["StressPly Plus White 2-Ply SA System","StressPly Plus White 2-Ply Cold System"],
+    "4360":["StressPly 2-Ply Cold System","StressPly 2-Ply Torch System"],
+    "4365":["StressPly White 2-Ply Cold System"],
+    "4341":["StressPly IV Plus Mineral 2-Ply Torch System"],
+    "4125":["StressPly SA 2-Ply Self-Adhered System"],
+    "4364":["VersiPly 80 2-Ply Cold System","VersiPly 80 2-Ply SA System"],
+    "4701":["OptiMax 2-Ply Cold System","OptiMax 2-Ply Torch System","OptiMax 2-Ply SA System"],
+    "4702":["OptiMax White 2-Ply Cold System"],
+    "9500":["KEE-Stone FB 60 / HP Standard Assembly","KEE-Stone FB 60 / HP Premium Assembly"],
+    "9600":["KEE-Stone HP Premium Assembly","KEE-Stone HP Standard Assembly"],
+    "9700":["KEE-Stone Legacy Standard Assembly"],
+    "bur4":["4-Ply Hot Asphalt / Gravel Surface"],
+    "bur3":["3-Ply Hot Asphalt / Gravel Surface"],
+    "m-rmer":["Garland Select 40-yr NDL R-Mer Shield","Garland Preferred 30-yr NDL R-Mer Shield"],
+    "m-loc":["30-yr Limited R-Mer Loc","20-yr Limited R-Mer Loc"],
+    "m-tuff":["Tuff-Coat Full System"],
+    "m-cs":["Cool-Sil HB System"],
+  },
+  capAdhOpts:{
+    sa:     ["Self-Adhered (peel & stick)"],
+    torch:  ["Torch Applied"],
+    cold:   ["Green-Lock Plus Membrane Adhesive","Weatherking (cold process)","Weatherking Plus WC"],
+    adhered:["KEE-Lock Foam","KEE-Lock Spatter Spray"],
+    hot:    ["HPR All-Temp Asphalt (mopped)"],
+    panel:  ["Mechanically seamed metal panel"],
+    spray:  ["— (fluid-applied, no separate adhesive)"],
+  },
+  bases:{
+    sa:     [{id:"4411-80-PRM",name:"StressBase 80 Plus"},{id:"4150",name:"SA Base IV"},{id:"4125",name:"StressPly SA FR Base Sheet"},{id:"4114",name:"HPR SA FR Base Sheet"},{id:"4411-80",name:"StressBase 80"},{id:"4144-80-P",name:"FlexBase Plus 80"}],
+    torch:  [{id:"4113-P",name:"HPR TorchBase"},{id:"51-5411",name:"Ultra-Shield TorchBase"}],
+    cold:   [{id:"4112",name:"HPR GlasBase"},{id:"4122",name:"HPR GlasFelt"},{id:"4121",name:"HPR Tri-Base Premium"},{id:"4411-80",name:"StressBase 80"},{id:"4411-80-PRM",name:"StressBase 80 Plus"}],
+    adhered:[{id:"4145-80-P",name:"FlexBase E 80"},{id:"4143-80-P",name:"FlexBase 80"},{id:"4411-80-PRM",name:"StressBase 80 Plus"},{id:"4113-P",name:"HPR TorchBase"},{id:"51-5411",name:"Ultra-Shield TorchBase"}],
+    hot:    [{id:"4112",name:"HPR GlasBase (interply)"},{id:"4122",name:"HPR GlasFelt (interply)"}],
+    panel:  [{id:"rmer-seal",name:"R-Mer Seal Underlayment"},{id:"none-ul",name:"Non-Garland Underlayment"},{id:"open",name:"Open framing"}],
+    spray:  [{id:"none",name:"No base sheet (direct to substrate)"}],
+  },
+  baseAdhOpts:{
+    sa:     ["Self-Adhered (peel & stick)"],
+    torch:  ["Torch Applied"],
+    cold:   ["Green-Lock Plus Membrane Adhesive","Weatherking (cold process)","Weatherking Plus WC","Hot Asphalt"],
+    adhered:["Green-Lock Plus","Hot Asphalt","Torch Applied"],
+    hot:    ["HPR All-Temp Asphalt (mopped)"],
+    panel:  ["Self-Adhered","Mechanical fastening"],
+    spray:  ["— (not applicable)"],
+  },
+  surfacing:{
+    mb:   ["Mineral Granule (standard cap surface)","Mineral Only – No Additional Coat","White Elastomeric Coating (cool roof)","Aluminum Fibered Coating","Pyramic Coating","No additional surfacing"],
+    kee:  ["Mineral Granule (standard cap surface)","Mineral Only – No Additional Coat","No additional surfacing"],
+    bur:  ["Flood Coat + Pea Gravel (standard BUR)","Mineral Cap Sheet (torched over BUR)","Aluminum Coating over BUR"],
+    metal:["Standard Finish Coat","PVDF Finish Coat","No additional coating"],
+  },
+};
+
+let _SC = {yr:30, mode:"new", cat:"mb"};
+
+function scInit() { _SC={yr:30,mode:"new",cat:"mb"}; scCategoryChange(); }
+
+function scSetYr(yr, btn) {
+  _SC.yr = yr;
+  document.querySelectorAll(".sc-yr-pill").forEach(b=>b.classList.remove("is-active"));
+  btn.classList.add("is-active");
+  scCategoryChange();
+}
+
+function scSetMode(mode, btn) {
+  _SC.mode = mode;
+  document.querySelectorAll("#scModeBar .sc-seg-btn").forEach(b=>b.classList.remove("is-active"));
+  btn.classList.add("is-active");
+  document.getElementById("scExFlds").style.display = mode==="overlay"?"block":"none";
+  scUpdate();
+}
+
+function _scFill(id, opts, keepVal) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const prev = keepVal ? el.value : null;
+  el.innerHTML = opts.map(o=>{
+    const v = typeof o==="object"?o.id:o, l=typeof o==="object"?o.name:o;
+    return `<option value="${esc(v)}"${prev===v?" selected":""}>${esc(l)}</option>`;
+  }).join("");
+}
+
+function scCategoryChange() {
+  const cat = document.getElementById("scCat")?.value||"mb";
+  _SC.cat = cat;
+  _scFill("scBuild",    SCD.buildOrders[cat]  ||["Standard"]);
+  _scFill("scWarrType", SCD.warrantyTypes[cat]||["Standard Warranty"]);
+  const elig = SCD.caps.filter(c=>c.cat===cat&&c.minYr<=_SC.yr);
+  _scFill("scCap", (elig.length?elig:SCD.caps.filter(c=>c.cat===cat)).map(c=>({id:c.id,name:`${c.name} (#${c.id})`})));
+  scCapChange();
+}
+
+function scCapChange() {
+  const capId = document.getElementById("scCap")?.value||"";
+  const cap   = SCD.caps.find(c=>c.id===capId);
+  if (!cap) { scUpdate(); return; }
+  const hasIV = /\b(4383|4384|4341|4342|4343|4385)/.test(capId)||cap.name.includes("IV Plus");
+  const appKey = hasIV?"torch":cap.dfApp;
+  _scFill("scSys",     SCD.systems[capId]||["Standard Assembly"]);
+  _scFill("scCapAdh",  SCD.capAdhOpts[appKey]||SCD.capAdhOpts.cold);
+  _scFill("scBase",    SCD.bases[appKey]||SCD.bases.cold, true);
+  _scFill("scBaseAdh", SCD.baseAdhOpts[appKey]||SCD.baseAdhOpts.cold);
+  _scFill("scSurf",    SCD.surfacing[_SC.cat]||SCD.surfacing.mb);
+  scUpdate();
+}
+
+function scUpdate() { scDiagram(); scSpec(); }
+
+function scLayers(isEx) {
+  const cat=_SC.cat;
+  const capId=document.getElementById("scCap")?.value||"";
+  const cap=SCD.caps.find(c=>c.id===capId);
+  const baseId=document.getElementById("scBase")?.value||"";
+  const allB=[...SCD.bases.sa,...SCD.bases.torch,...SCD.bases.cold,...SCD.bases.adhered,...SCD.bases.hot,...SCD.bases.panel,...SCD.bases.spray];
+  const base=allB.find(b=>b.id===baseId);
+  const surf=document.getElementById("scSurf")?.value||"";
+  const L=[];
+  L.push({lb:"Deck",sub:isEx?"Existing structural deck":"Structural deck",h:50,cl:"#8898b0",tx:"#fff"});
+  if(cat==="metal"){
+    L.push({lb:"Metal Panel",sub:isEx?"Existing metal panel":cap?.name||"Metal panel",h:28,cl:"#9098a8",tx:"#eee"});
+    L.push({lb:"Primer",sub:isEx?"Existing primer":"Garland Metal Roof Primer",h:12,cl:"#5a6878",tx:"#ddd"});
+    L.push({lb:"Base Coat",sub:isEx?"Existing coating":"Fluid-applied base coat",h:14,cl:"#788898",tx:"#eee"});
+    L.push({lb:"Finish Coat",sub:isEx?"Existing top coat":cap?.name||"Finish coat",h:18,cl:"#b8c8d8",tx:"#334"});
+    return L;
+  }
+  if(cat==="bur"){
+    L.push({lb:"Interply 1",sub:isEx?"Existing":"HPR GlasFelt (mopped)",h:14,cl:"#504830",tx:"#ddd"});
+    L.push({lb:"Interply 2",sub:isEx?"Existing":"HPR GlasFelt (mopped)",h:14,cl:"#504830",tx:"#ddd"});
+    if(cap?.id==="bur4")L.push({lb:"Interply 3",sub:isEx?"Existing":"HPR GlasFelt (mopped)",h:14,cl:"#504830",tx:"#ddd"});
+    L.push({lb:"Flood Coat",sub:isEx?"Existing asphalt":"HPR All-Temp Asphalt flood",h:10,cl:"#2a2010",tx:"#c8b"});
+    L.push({lb:"Surfacing",sub:isEx?"Existing gravel":"Pea gravel / ballast",h:20,cl:"#b0a890",tx:"#555"});
+    return L;
+  }
+  L.push({lb:"Vapor Retarder",sub:"(if required by design)",h:9,cl:"#2a3878",tx:"#adf"});
+  L.push({lb:"Insulation",sub:isEx?"Existing insulation (verify)":"Polyiso / EPS insulation (by others)",h:52,cl:"#f0d040",hatch:"ins",tx:"#444"});
+  L.push({lb:"Cover Board",sub:isEx?"Existing (if any)":"DensDeck Prime or perlite (if spec'd)",h:12,cl:"#b8c8a0",tx:"#334"});
+  const bname=isEx?"Existing base sheet":(base?.name||"Base sheet")+(base&&base.id!=="none"?` (#${base.id})`:"");
+  L.push({lb:"Base Sheet",sub:bname,h:20,cl:"#4a2810",tx:"#eea"});
+  const isKEE=cat==="kee",isWh=cap?.id?.includes("-W")||cap?.name?.toLowerCase().includes("white");
+  const capCl=isKEE?"#2a7850":isWh?"#d8d8d2":"#282020";
+  const capTx=isKEE?"#dfd":isWh?"#555":"#eee";
+  const cname=isEx?"Existing cap / membrane":(cap?.name||"Cap sheet")+(cap?` (#${cap.id})`:"");
+  L.push({lb:isKEE?"KEE Membrane":"Cap Sheet",sub:cname,h:30,cl:capCl,hatch:isWh?"gW":"gD",tx:capTx});
+  if(surf&&!surf.includes("Mineral Granule")&&!surf.includes("Mineral Only")&&!surf.includes("No additional"))
+    L.push({lb:"Surfacing",sub:isEx?"Existing coating":surf,h:10,cl:"#c8e8f0",tx:"#336"});
+  return L;
+}
+
+function scDiagram() {
+  const wrap=document.getElementById("scDiagramWrap");
+  if(!wrap)return;
+  if(_SC.mode==="new"){
+    wrap.innerHTML=scSVG(scLayers(false),400,8,8,384,false);
+  } else {
+    const eL=scLayers(true),nL=scLayers(false);
+    const eH=eL.reduce((s,l)=>s+l.h,0),nH=nL.reduce((s,l)=>s+l.h,0);
+    const H=Math.max(eH,nH)+70,W=400,hw=W/2-6;
+    let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg"><defs>${scDefs()}</defs>`;
+    s+=`<text x="${hw/2+8}" y="16" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#b06000" letter-spacing="0.5">EXISTING</text>`;
+    s+=`<text x="${W/2+hw/2+4}" y="16" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#0048a8" letter-spacing="0.5">NEW GARLAND SYSTEM</text>`;
+    s+=`<line x1="${W/2}" y1="20" x2="${W/2}" y2="${H-4}" stroke="#d0d8e8" stroke-width="1" stroke-dasharray="4,3"/>`;
+    s+=scLayersToSVG(eL,8,28,hw,H-28,true);
+    s+=scLayersToSVG(nL,W/2+4,28,hw,H-28,false);
+    s+=`</svg>`;
+    wrap.innerHTML=s;
+  }
+}
+
+function scSVG(layers,W,x,startY,w,isEx){
+  const sumH=layers.reduce((s,l)=>s+l.h,0),H=sumH+startY+10;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg"><defs>${scDefs()}</defs>${scLayersToSVG(layers,x,startY,w,H-startY-4,isEx)}</svg>`;
+}
+
+function scLayersToSVG(layers,x,startY,w,availH,isEx){
+  const sumH=layers.reduce((s,l)=>s+l.h,0);
+  let svg="",y=startY+availH-sumH;
+  for(const ly of layers){
+    const op=isEx?0.65:1;
+    let fill=ly.cl;
+    if(ly.hatch==="gD")fill="url(#scGranuleD)";
+    else if(ly.hatch==="gW")fill="url(#scGranuleW)";
+    svg+=`<rect x="${x}" y="${y}" width="${w}" height="${ly.h}" fill="${fill}" opacity="${op}"/>`;
+    if(ly.hatch==="ins")svg+=`<rect x="${x}" y="${y}" width="${w}" height="${ly.h}" fill="url(#scIns)" opacity="${op}"/>`;
+    svg+=`<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y}" stroke="rgba(255,255,255,0.3)" stroke-width="0.8"/>`;
+    const tx=ly.tx||"#fff",lh=ly.h,maxC=Math.floor(w/5);
+    if(lh>=22){
+      svg+=`<text x="${x+6}" y="${y+10}" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="${tx}" opacity="${op}" letter-spacing="0.4">${esc(ly.lb.toUpperCase())}</text>`;
+      if(lh>=18){const sub=(ly.sub||"").substring(0,maxC+(lh>=30?8:0));svg+=`<text x="${x+6}" y="${y+21}" font-family="Inter,sans-serif" font-size="7.5" fill="${tx}" opacity="${op*0.85}">${esc(sub)}</text>`;}
+    } else if(lh>=9){
+      const txt=`${ly.lb}: ${ly.sub||""}`.substring(0,maxC+6);
+      svg+=`<text x="${x+4}" y="${y+lh*0.72}" font-family="Inter,sans-serif" font-size="7" fill="${tx}" opacity="${op}">${esc(txt)}</text>`;
+    }
+    y+=ly.h;
+  }
+  return svg;
+}
+
+function scDefs(){
+  return `<pattern id="scGranuleD" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#222018"/><circle cx="1.5" cy="1.5" r="0.7" fill="#484038"/><circle cx="4" cy="4" r="0.6" fill="#383028"/><circle cx="4" cy="1" r="0.5" fill="#505040"/></pattern>
+<pattern id="scGranuleW" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#d8d8d2"/><circle cx="1.5" cy="1.5" r="0.7" fill="#c8c8c0"/><circle cx="4" cy="4" r="0.5" fill="#b8b8b0"/></pattern>
+<pattern id="scIns" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><line x1="0" y1="10" x2="10" y2="0" stroke="rgba(0,0,0,0.15)" stroke-width="1"/></pattern>`;
+}
+
+function scSpec(){
+  const capId=document.getElementById("scCap")?.value||"";
+  const cap=SCD.caps.find(c=>c.id===capId);
+  const baseId=document.getElementById("scBase")?.value||"";
+  const allB=[...SCD.bases.sa,...SCD.bases.torch,...SCD.bases.cold,...SCD.bases.adhered,...SCD.bases.hot,...SCD.bases.panel,...SCD.bases.spray];
+  const base=allB.find(b=>b.id===baseId);
+  const capAdh=document.getElementById("scCapAdh")?.value||"";
+  const baseAdh=document.getElementById("scBaseAdh")?.value||"";
+  const surf=document.getElementById("scSurf")?.value||"";
+  const sys=document.getElementById("scSys")?.value||"";
+  const yr=_SC.yr;
+  const bgC=yr>=30?"#1a3a1a":yr>=25?"#1a3050":yr>=20?"#3a2a10":"#2a2a2a";
+  const txC=yr>=30?"#80e080":yr>=25?"#70b8e8":yr>=20?"#e8b848":"#c0c0c0";
+  let html=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <span style="font-weight:700;font-size:.88rem">${esc(yr)}-Year — ${esc(sys)}</span>
+    <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:${bgC};color:${txC}">${esc(yr)}-yr</span>
+  </div>`;
+  const rows=[];
+  if(cap) rows.push({lb:"Cap / Membrane",id:cap.id,name:cap.name});
+  if(capAdh&&!capAdh.startsWith("—")) rows.push({lb:"Cap Adhesive",id:null,name:capAdh});
+  if(base&&base.id!=="none"&&base.id!=="open") rows.push({lb:"Base Sheet",id:base.id,name:base.name});
+  if(baseAdh&&!baseAdh.startsWith("—")) rows.push({lb:"Base Adhesive",id:null,name:baseAdh});
+  if(surf) rows.push({lb:"Surfacing",id:null,name:surf});
+  for(const r of rows){
+    const url=r.id?PROD_URLS[r.id]||null:null;
+    const nm=url?`<a href="${url}" target="_blank" rel="noopener" class="sc-spec-link">${esc(r.name)}</a>`:`<span>${esc(r.name)}</span>`;
+    html+=`<div class="sc-spec-row">
+      <div class="sc-spec-lbl">${esc(r.lb)}</div>
+      <div>${nm}${r.id&&r.id!=="none"&&r.id!=="open"?`<span class="sc-spec-num">#${esc(r.id)}</span>`:""}</div>
+    </div>`;
+  }
+  html+=`<div class="warn-box" style="margin-top:10px;font-size:.74rem">Component eligibility shown for reference. Final warranty approval requires Garland technical review. IV Plus cap sheets require torch-applied installation. Minimum 2-ply system required for all MB assemblies.</div>`;
+  document.getElementById("scSpecSummary").innerHTML=html;
 }
 
 // ── Tab switching ─────────────────────────────────────────────────────────────
@@ -1477,6 +2167,8 @@ function init() {
   renderCoverage();
   renderWarranty();
   renderTakeoffSystem();
+  scInit();
+  toInit();
 }
 
 // init() is called by _showApp() after successful authentication.

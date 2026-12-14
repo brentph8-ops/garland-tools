@@ -123,12 +123,13 @@ a.chip-link { color:var(--blue); text-decoration:none; font-weight:600; }
 a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
 .sc-spec-num { margin-left:6px; font-size:.72rem; color:var(--muted); background:#f4f6f9; border-radius:3px; padding:1px 4px; }
 /* ── Layer builder ─────────────────────────────────────────────── */
-.sc-layer-card { background:#f8fafd; border:1px solid var(--line); border-radius:8px; padding:9px 10px 9px 0; display:flex; gap:7px; align-items:flex-start; }
+.sc-layer-card { background:#f8fafd; border:1px solid var(--line); border-radius:8px; padding:9px 10px 9px 0; display:flex; gap:7px; align-items:flex-start; transition:box-shadow .15s, opacity .15s; }
+.sc-layer-card.sc-dragging { opacity:.45; box-shadow:none; }
+.sc-layer-card.sc-drag-over { box-shadow:0 0 0 2px var(--blue); }
 .sc-move-col { display:flex; flex-direction:column; align-items:center; gap:2px; padding:1px 0 0 7px; }
 .sc-pos-lbl { font-size:.55rem; font-weight:800; color:#aaa; letter-spacing:.05em; text-transform:uppercase; writing-mode:vertical-rl; transform:rotate(180deg); line-height:1; }
-.sc-move-btn { background:none; border:1px solid var(--line); border-radius:4px; cursor:pointer; font-size:.8rem; padding:0 4px; color:var(--muted); line-height:1.6; min-width:20px; }
-.sc-move-btn:hover:not(:disabled) { border-color:var(--blue); color:var(--blue); background:#f0f6ff; }
-.sc-move-btn:disabled { opacity:.22; cursor:default; pointer-events:none; }
+.sc-drag-handle { cursor:grab; padding:4px 2px; color:#bbb; font-size:1.1rem; line-height:1; user-select:none; touch-action:none; }
+.sc-drag-handle:active { cursor:grabbing; color:#888; }
 .sc-layer-body { flex:1; display:flex; flex-direction:column; gap:5px; min-width:0; }
 .sc-layer-top { display:flex; gap:5px; align-items:center; }
 .sc-layer-del { background:none; border:none; cursor:pointer; color:#c43; font-size:1.1rem; line-height:1; padding:0 2px; opacity:.65; flex-shrink:0; }
@@ -2307,11 +2308,10 @@ function _scRenderStack(elId, layers, isEx) {
     const typeSel=Object.entries(SC_LAYER_TYPES).map(([k,v])=>`<option value="${esc(k)}"${k===layer.type?" selected":""}>${esc(v.label)}</option>`).join("");
     const prodSel=exProds.map(p=>`<option value="${esc(p.id)}"${p.id===layer.productId?" selected":""}>${esc(p.name)}</option>`).join("");
     const thkId=(isEx?"ex":"")+"lt_"+layer.id;
-    return `<div class="sc-layer-card" style="border-left:4px solid ${td.cl}">
+    return `<div class="sc-layer-card" draggable="true" data-layerid="${layer.id}" data-isex="${isEx?1:0}" style="border-left:4px solid ${td.cl}">
   <div class="sc-move-col">
     ${lbl?`<span class="sc-pos-lbl" style="color:${lc}">${lbl}</span>`:""}
-    <button class="sc-move-btn" onclick="${fn}MoveLayer(${layer.id},1)"${i===n-1?" disabled":""} title="Up (toward surface)">↑</button>
-    <button class="sc-move-btn" onclick="${fn}MoveLayer(${layer.id},-1)"${i===0?" disabled":""} title="Down (toward deck)">↓</button>
+    <span class="sc-drag-handle" title="Drag to reorder">⠿</span>
   </div>
   <div class="sc-layer-body">
     <div class="sc-layer-top">
@@ -2327,7 +2327,98 @@ function _scRenderStack(elId, layers, isEx) {
 </div>`;
   });
   el.innerHTML = cards.reverse().join(""); // deck at bottom of UI
+  if(!el.dataset.dragReady) { _scInitDrag(el); el.dataset.dragReady="1"; }
 }
+
+// ── Layer drag-and-drop ──────────────────────────────────────────────────────
+(function(){
+  let _dragId=null, _dragIsEx=false, _dragEl=null, _touchY=0, _touchTarget=null;
+
+  function _layerArr(isEx){ return isEx?_SC.exLayers:_SC.layers; }
+
+  // DOM order is reversed vs. array (deck=bottom of DOM, surface=top of DOM).
+  // draggedId moves to position of targetId in the array.
+  function _doReorder(isEx, draggedId, targetId) {
+    if(draggedId===targetId) return;
+    const arr=_layerArr(isEx);
+    const fi=arr.findIndex(l=>l.id===draggedId);
+    const ti=arr.findIndex(l=>l.id===targetId);
+    if(fi<0||ti<0) return;
+    const [moved]=arr.splice(fi,1);
+    arr.splice(ti,0,moved);
+    if(isEx){scRenderExLayers();scUpdateEx();}else{scRenderLayers();scUpdate();}
+  }
+
+  window._scInitDrag=function(container){
+    // HTML5 drag (desktop)
+    container.addEventListener("dragstart",e=>{
+      const card=e.target.closest(".sc-layer-card");
+      if(!card)return;
+      _dragId=parseInt(card.dataset.layerid,10);
+      _dragIsEx=card.dataset.isex==="1";
+      _dragEl=card;
+      setTimeout(()=>card.classList.add("sc-dragging"),0);
+      e.dataTransfer.effectAllowed="move";
+    });
+    container.addEventListener("dragend",e=>{
+      document.querySelectorAll(".sc-layer-card").forEach(c=>c.classList.remove("sc-dragging","sc-drag-over"));
+      _dragEl=null;
+    });
+    container.addEventListener("dragover",e=>{
+      e.preventDefault();
+      const card=e.target.closest(".sc-layer-card");
+      document.querySelectorAll(".sc-layer-card").forEach(c=>c.classList.remove("sc-drag-over"));
+      if(card&&card!==_dragEl) card.classList.add("sc-drag-over");
+    });
+    container.addEventListener("dragleave",e=>{
+      const card=e.target.closest(".sc-layer-card");
+      if(card) card.classList.remove("sc-drag-over");
+    });
+    container.addEventListener("drop",e=>{
+      e.preventDefault();
+      const card=e.target.closest(".sc-layer-card");
+      if(!card||_dragId==null) return;
+      const targetId=parseInt(card.dataset.layerid,10);
+      const isEx=card.dataset.isex==="1";
+      _doReorder(isEx,_dragId,targetId);
+      _dragId=null;
+    });
+
+    // Touch drag (mobile)
+    container.addEventListener("touchstart",e=>{
+      const handle=e.target.closest(".sc-drag-handle");
+      if(!handle)return;
+      const card=handle.closest(".sc-layer-card");
+      if(!card)return;
+      e.preventDefault();
+      _dragId=parseInt(card.dataset.layerid,10);
+      _dragIsEx=card.dataset.isex==="1";
+      _dragEl=card;
+      _touchY=e.touches[0].clientY;
+      card.classList.add("sc-dragging");
+    },{passive:false});
+    container.addEventListener("touchmove",e=>{
+      if(_dragId==null)return;
+      e.preventDefault();
+      const t=e.touches[0];
+      const over=document.elementFromPoint(t.clientX,t.clientY);
+      const card=over?.closest(".sc-layer-card");
+      document.querySelectorAll(".sc-layer-card").forEach(c=>c.classList.remove("sc-drag-over"));
+      if(card&&card!==_dragEl) card.classList.add("sc-drag-over");
+      _touchTarget=card&&card!==_dragEl?card:null;
+    },{passive:false});
+    container.addEventListener("touchend",e=>{
+      if(_dragId==null)return;
+      if(_touchTarget){
+        const targetId=parseInt(_touchTarget.dataset.layerid,10);
+        const isEx=_touchTarget.dataset.isex==="1";
+        _doReorder(isEx,_dragId,targetId);
+      }
+      document.querySelectorAll(".sc-layer-card").forEach(c=>c.classList.remove("sc-dragging","sc-drag-over"));
+      _dragId=null; _touchTarget=null;
+    });
+  };
+})();
 
 // ── Diagram + spec update ────────────────────────────────────────────────────
 function scUpdate() {

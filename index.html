@@ -2237,11 +2237,50 @@ const SC_THK_SELECT = {
 };
 
 // Insulation thickness + R-value by product id
+// LTTR values per ASTM C1289 (polyiso) and nominal R/inch (EPS/XPS) — typical market stock
 const SC_ISO_THK = {
-  "iso-flat":  [{v:'1"',l:'1"  · R-6'},{v:'1.5"',l:'1.5" · R-9'},{v:'2"',l:'2"  · R-13'},{v:'2.5"',l:'2.5" · R-16'},{v:'3"',l:'3"  · R-20'},{v:'3.5"',l:'3.5" · R-23'},{v:'4"',l:'4"  · R-25'}],
-  "iso-taper": [{v:'Tapered 1"–4"',l:'Tapered 1"–4"'},{v:'Tapered 2"–6"',l:'Tapered 2"–6"'}],
-  "eps-flat":  [{v:'1"',l:'1"  · R-4'},{v:'1.5"',l:'1.5" · R-6'},{v:'2"',l:'2"  · R-8'},{v:'3"',l:'3"  · R-13'},{v:'4"',l:'4"  · R-17'}],
-  "xps-flat":  [{v:'1"',l:'1"  · R-5'},{v:'1.5"',l:'1.5" · R-7.5'},{v:'2"',l:'2"  · R-10'},{v:'3"',l:'3"  · R-15'},{v:'4"',l:'4"  · R-20'}],
+  "iso-flat": [
+    {v:'1"',   l:'1"   · R-6'},
+    {v:'1.5"', l:'1.5" · R-9.5'},
+    {v:'2"',   l:'2"   · R-13'},
+    {v:'2.2"', l:'2.2" · R-14'},
+    {v:'2.5"', l:'2.5" · R-16.5'},
+    {v:'3"',   l:'3"   · R-20'},
+    {v:'3.5"', l:'3.5" · R-23'},
+    {v:'4"',   l:'4"   · R-25.7'},
+    {v:'4.5"', l:'4.5" · R-28.5'},
+    {v:'5"',   l:'5"   · R-32'},
+  ],
+  "iso-taper": [
+    {v:'Tapered 1/4"/ft',       l:'Tapered 1/4"/ft slope'},
+    {v:'Tapered 1/8"/ft',       l:'Tapered 1/8"/ft slope'},
+    {v:'Tapered — min 0.5"',    l:'Tapered (min 0.5" at low point)'},
+    {v:'Tapered — min 1"',      l:'Tapered (min 1" at low point)'},
+    {v:'Tapered — min 2"',      l:'Tapered (min 2" at low point)'},
+    {v:'Tapered 1"–4"',         l:'Tapered 1"–4" (verify design)'},
+    {v:'Tapered 2"–6"',         l:'Tapered 2"–6" (verify design)'},
+  ],
+  "eps-flat": [
+    {v:'1"',   l:'1"   · R-4'},
+    {v:'1.5"', l:'1.5" · R-6'},
+    {v:'2"',   l:'2"   · R-8'},
+    {v:'2.5"', l:'2.5" · R-10'},
+    {v:'3"',   l:'3"   · R-13'},
+    {v:'3.5"', l:'3.5" · R-15'},
+    {v:'4"',   l:'4"   · R-17'},
+    {v:'5"',   l:'5"   · R-21'},
+    {v:'6"',   l:'6"   · R-25'},
+  ],
+  "xps-flat": [
+    {v:'0.75"',l:'0.75"· R-3.8'},
+    {v:'1"',   l:'1"   · R-5'},
+    {v:'1.25"',l:'1.25"· R-6'},
+    {v:'1.5"', l:'1.5" · R-7.5'},
+    {v:'2"',   l:'2"   · R-10'},
+    {v:'2.5"', l:'2.5" · R-12.5'},
+    {v:'3"',   l:'3"   · R-15'},
+    {v:'4"',   l:'4"   · R-20'},
+  ],
 };
 
 function _scThkOpts(type, productId) {

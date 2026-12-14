@@ -130,6 +130,10 @@ a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
 .sc-pos-lbl { font-size:.55rem; font-weight:800; color:#aaa; letter-spacing:.05em; text-transform:uppercase; writing-mode:vertical-rl; transform:rotate(180deg); line-height:1; }
 .sc-drag-handle { cursor:grab; padding:4px 2px; color:#bbb; font-size:1.1rem; line-height:1; user-select:none; touch-action:none; }
 .sc-drag-handle:active { cursor:grabbing; color:#888; }
+.sc-wr-warn { font-size:.68rem; color:#c43; font-weight:700; margin-top:3px; display:flex; align-items:center; gap:3px; }
+#scPanelsWrap.sc-both { display:flex; gap:14px; align-items:start; }
+#scPanelsWrap.sc-both > .sc-layout { flex:1; min-width:0; }
+@media(max-width:900px){ #scPanelsWrap.sc-both { flex-direction:column; } }
 .sc-layer-body { flex:1; display:flex; flex-direction:column; gap:5px; min-width:0; }
 .sc-layer-top { display:flex; gap:5px; align-items:center; }
 .sc-layer-del { background:none; border:none; cursor:pointer; color:#c43; font-size:1.1rem; line-height:1; padding:0 2px; opacity:.65; flex-shrink:0; }
@@ -363,12 +367,16 @@ a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
     </div>
   </div>
 
-  <!-- Sub-tabs: New System / Existing System -->
-  <div class="sc-seg" id="scSubTabs" style="margin-bottom:14px;display:inline-flex;">
-    <button class="sc-seg-btn is-active" onclick="scSwitchSubTab('new',this)">New System</button>
-    <button class="sc-seg-btn" onclick="scSwitchSubTab('existing',this)">Existing System</button>
+  <!-- Sub-tabs: New System / Existing System / Show Both -->
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+    <div class="sc-seg" id="scSubTabs" style="display:inline-flex;">
+      <button class="sc-seg-btn is-active" onclick="scSwitchSubTab('new',this)">New System</button>
+      <button class="sc-seg-btn" onclick="scSwitchSubTab('existing',this)">Existing System</button>
+      <button class="sc-seg-btn" onclick="scSwitchSubTab('both',this)">Show Both</button>
+    </div>
   </div>
 
+  <div id="scPanelsWrap">
   <!-- New System panel -->
   <div id="scPanelNew" class="sc-layout">
     <div class="panel" style="margin-bottom:0;padding:14px 16px;">
@@ -430,6 +438,8 @@ a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
       </div>
     </div>
   </div>
+
+  </div><!-- /scPanelsWrap -->
 
   <!-- Projects dialog -->
   <div id="scProjectsDialog" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;align-items:center;justify-content:center;">
@@ -2055,6 +2065,7 @@ ${secBlocks}
 const SC_LAYER_TYPES = {
   deck:      {label:"Structural Deck",      h:50, cl:"#5a6880", tx:"#dde",
     products:[
+      {id:"deck-exist", name:"Existing Roof (Recover/Restoration)", thk:"Existing"},
       {id:"deck-conc",  name:"Concrete Deck",            thk:"Structural"},
       {id:"deck-metal", name:"Steel Metal Deck",          thk:"Structural"},
       {id:"deck-wood",  name:"Wood / Plywood Deck",       thk:"Structural"},
@@ -2170,6 +2181,47 @@ const SC_LAYER_TYPES = {
   other:     {label:"Other / Custom",        h:20, cl:"#a0a8b8", tx:"#fff", products:[]},
 };
 
+// Max warranty year supported per product id (cap/membrane products)
+const SC_MAX_WARRANTY = {
+  "4950":40,"4951-W":40,
+  "4901":35,"4902":35,"9700":35,
+  "4383":30,"4341":30,
+  "4357":25,"4358-W":25,"4376":25,"4377":25,
+  "4125":20,"4360":20,"4365":20,"4364":20,"4701":20,"4702":20,
+  "9500":40,"9600":40,
+};
+
+// Thickness select options per layer type. {v: stored value, l: display label}
+const SC_THK_SELECT = {
+  deck:       [{v:"Existing",l:"Existing"},{v:"Structural",l:"Structural"}],
+  vapor:      [{v:"6 mil",l:"6 mil"},{v:"10 mil",l:"10 mil"},{v:"20 mil",l:"20 mil"},{v:"30 mil",l:"30 mil"}],
+  insulation: null, // per product — see SC_ISO_THK below
+  coverboard: [{v:'1/4"',l:'1/4"'},{v:'3/8"',l:'3/8"'},{v:'1/2"',l:'1/2"'},{v:'5/8"',l:'5/8"'},{v:'3/4"',l:'3/4"'}],
+  base:       [{v:"60 mil",l:"60 mil"},{v:"70 mil",l:"70 mil"},{v:"80 mil",l:"80 mil"},{v:"90 mil",l:"90 mil"}],
+  interply:   [{v:"60 mil",l:"60 mil"},{v:"70 mil",l:"70 mil"}],
+  cap:        [{v:"110 mil",l:"110 mil"},{v:"120 mil",l:"120 mil"},{v:"140 mil",l:"140 mil"},{v:"160 mil",l:"160 mil"},{v:"170 mil",l:"170 mil"},{v:"240 mil",l:"240 mil"}],
+  hotasphalt: [{v:'0.10"',l:'0.10"'},{v:'0.15"',l:'0.15"'},{v:'0.30"',l:'0.30"'}],
+  adhesive:   [{v:"Applied",l:"Applied"}],
+  metal:      [{v:"24 ga.",l:"24 ga."},{v:"26 ga.",l:"26 ga."},{v:"29 ga.",l:"29 ga."}],
+  surfacing:  [{v:'1"–2" gravel',l:'1"–2" gravel'},{v:"~2 gal/sq",l:"~2 gal/sq"},{v:"~3 gal/sq",l:"~3 gal/sq"},{v:"~5 gal/sq",l:"~5 gal/sq"},{v:"Factory",l:"Factory"}],
+  primer:     [{v:"1 gal/sq",l:"1 gal/sq"}],
+  coating:    [{v:"~5 mil DFT",l:"~5 mil DFT"},{v:"~10 mil DFT",l:"~10 mil DFT"},{v:"~15 mil DFT",l:"~15 mil DFT"},{v:"~20 mil DFT",l:"~20 mil DFT"}],
+  other:      [],
+};
+
+// Insulation thickness + R-value by product id
+const SC_ISO_THK = {
+  "iso-flat":  [{v:'1"',l:'1"  · R-6'},{v:'1.5"',l:'1.5" · R-9'},{v:'2"',l:'2"  · R-13'},{v:'2.5"',l:'2.5" · R-16'},{v:'3"',l:'3"  · R-20'},{v:'3.5"',l:'3.5" · R-23'},{v:'4"',l:'4"  · R-25'}],
+  "iso-taper": [{v:'Tapered 1"–4"',l:'Tapered 1"–4"'},{v:'Tapered 2"–6"',l:'Tapered 2"–6"'}],
+  "eps-flat":  [{v:'1"',l:'1"  · R-4'},{v:'1.5"',l:'1.5" · R-6'},{v:'2"',l:'2"  · R-8'},{v:'3"',l:'3"  · R-13'},{v:'4"',l:'4"  · R-17'}],
+  "xps-flat":  [{v:'1"',l:'1"  · R-5'},{v:'1.5"',l:'1.5" · R-7.5'},{v:'2"',l:'2"  · R-10'},{v:'3"',l:'3"  · R-15'},{v:'4"',l:'4"  · R-20'}],
+};
+
+function _scThkOpts(type, productId) {
+  if (type === "insulation") return SC_ISO_THK[productId] || SC_THK_SELECT.coverboard; // fallback
+  return SC_THK_SELECT[type] || [];
+}
+
 // Generic products for existing-system layer cards (no competitor-specific names)
 const SC_EX_PRODUCTS = {
   cap:[
@@ -2207,7 +2259,8 @@ let _SC = {layers:[], exLayers:[], yr:30, solutionType:"newroof", linkedProject:
 function _scNewLayer(type, productId) {
   const td = SC_LAYER_TYPES[type] || SC_LAYER_TYPES.other;
   const prod = productId ? td.products.find(p=>p.id===productId) : td.products[0];
-  return {id:_SC._nid++, type, productId:prod?.id||"", customName:"", thickness:prod?.thk||""};
+  const thkDef = prod?.thk || (_scThkOpts(type, prod?.id||"")?.[0]?.v || "");
+  return {id:_SC._nid++, type, productId:prod?.id||"", customName:"", cpn:"", thickness:thkDef, thkCustom:false};
 }
 function _scArr(isEx)       { return isEx ? _SC.exLayers : _SC.layers; }
 function _scReplace(isEx,a) { if(isEx) _SC.exLayers=a; else _SC.layers=a; }
@@ -2222,15 +2275,20 @@ function scSetYr(yr, btn) {
   _SC.yr = yr;
   document.querySelectorAll(".sc-yr-pill").forEach(b=>b.classList.remove("is-active"));
   if(btn) btn.classList.add("is-active");
+  scRenderLayers(); scUpdate(); // re-render so warranty warnings update
 }
 
 function scSwitchSubTab(tab, btn) {
   document.querySelectorAll("#scSubTabs .sc-seg-btn").forEach(b=>b.classList.remove("is-active"));
   if(btn) btn.classList.add("is-active");
-  document.getElementById("scPanelNew").style.display      = tab==="new"      ? "" : "none";
-  document.getElementById("scPanelExisting").style.display = tab==="existing" ? "" : "none";
-  if(tab==="existing" && !_SC.exLayers.length) {
-    _SC.exLayers = [_scNewLayer("deck","deck-conc")];
+  const showNew = tab==="new" || tab==="both";
+  const showEx  = tab==="existing" || tab==="both";
+  document.getElementById("scPanelNew").style.display      = showNew ? "" : "none";
+  document.getElementById("scPanelExisting").style.display = showEx  ? "" : "none";
+  const wrap=document.getElementById("scPanelsWrap");
+  if(wrap) wrap.className = tab==="both" ? "sc-both" : "";
+  if(showEx && !_SC.exLayers.length) {
+    _SC.exLayers = [_scNewLayer("deck","deck-exist")];
     scRenderExLayers(); scUpdateEx();
   }
 }
@@ -2247,10 +2305,12 @@ function scLoadPreset(key, silent) {
 function scAddLayer()              { _scArr(false).push(_scNewLayer("other","")); _scArr(false)[_scArr(false).length-1].customName="New Layer"; _scRefresh(false); }
 function scRemoveLayer(id)         { _scReplace(false,_scArr(false).filter(l=>l.id!==id)); _scRefresh(false); }
 function scMoveLayer(id,dir)       { _scMove(false,id,dir); }
-function scSetLayerType(id,t)      { _scSetType(false,id,t); }
-function scSetLayerProduct(id,p)   { _scSetProduct(false,id,p); }
-function scSetLayerThickness(id,v) { _scSetThk(false,id,v); }
-function scSetLayerCustomName(id,v){ _scSetCN(false,id,v); }
+function scSetLayerType(id,t)         { _scSetType(false,id,t); }
+function scSetLayerProduct(id,p)      { _scSetProduct(false,id,p); }
+function scSetLayerThkSel(id,v)       { _scSetThkSel(false,id,v); }
+function scSetLayerThkCustom(id,v)    { _scSetThkCustom(false,id,v); }
+function scSetLayerCustomName(id,v)   { _scSetCN(false,id,v); }
+function scSetLayerCPN(id,v)          { _scSetCPN(false,id,v); }
 
 // ── Existing system layer ops ────────────────────────────────────────────────
 function scAddExLayer()               { _scArr(true).push(_scNewLayer("other","")); _scArr(true)[_scArr(true).length-1].customName="Unknown Layer"; _scRefresh(true); }
@@ -2258,8 +2318,10 @@ function scRemoveExLayer(id)          { _scReplace(true,_scArr(true).filter(l=>l
 function scExMoveLayer(id,dir)        { _scMove(true,id,dir); }
 function scExSetLayerType(id,t)       { _scSetType(true,id,t); }
 function scExSetLayerProduct(id,p)    { _scSetProduct(true,id,p); }
-function scExSetLayerThickness(id,v)  { _scSetThk(true,id,v); }
+function scExSetLayerThkSel(id,v)     { _scSetThkSel(true,id,v); }
+function scExSetLayerThkCustom(id,v)  { _scSetThkCustom(true,id,v); }
 function scExSetLayerCustomName(id,v) { _scSetCN(true,id,v); }
+function scExSetLayerCPN(id,v)        { _scSetCPN(true,id,v); }
 
 // ── Core layer operations ────────────────────────────────────────────────────
 function _scMove(isEx,id,dir) {
@@ -2271,21 +2333,39 @@ function _scSetType(isEx,id,type) {
   const layer=_scArr(isEx).find(l=>l.id===id); if(!layer)return;
   const td=SC_LAYER_TYPES[type]||SC_LAYER_TYPES.other;
   const exProds = isEx && SC_EX_PRODUCTS[type] ? SC_EX_PRODUCTS[type] : td.products;
-  layer.type=type; layer.productId=exProds[0]?.id||""; layer.thickness=exProds[0]?.thk||"";
+  const firstProd = exProds[0];
+  layer.type=type; layer.productId=firstProd?.id||""; layer.cpn=""; layer.thkCustom=false;
+  const opts = _scThkOpts(type, firstProd?.id||"");
+  layer.thickness = firstProd?.thk || opts[0]?.v || "";
   if(type==="other" && !layer.customName) layer.customName="Custom Layer";
   _scRefresh(isEx);
 }
 function _scSetProduct(isEx,id,pid) {
   const layer=_scArr(isEx).find(l=>l.id===id); if(!layer)return;
   layer.productId=pid;
+  if(pid==="__custom"){ layer.cpn=layer.cpn||""; layer.thkCustom=true; _scRefresh(isEx); return; }
   const td=SC_LAYER_TYPES[layer.type];
   const exProds = isEx && SC_EX_PRODUCTS[layer.type] ? SC_EX_PRODUCTS[layer.type] : (td?.products||[]);
   const prod=exProds.find(p=>p.id===pid);
-  if(prod?.thk){layer.thickness=prod.thk;const el=document.getElementById((isEx?"ex":"")+"lt_"+id);if(el)el.value=prod.thk;}
+  const opts = _scThkOpts(layer.type, pid);
+  layer.thickness = prod?.thk || opts[0]?.v || layer.thickness;
+  layer.thkCustom = false;
+  _scRefresh(isEx);
+}
+function _scSetThkSel(isEx,id,v) {
+  const l=_scArr(isEx).find(l=>l.id===id); if(!l)return;
+  if(v==="__custom"){ l.thkCustom=true; _scRefresh(isEx); return; }
+  if(!v) return;
+  l.thkCustom=false; l.thickness=v;
   if(isEx)scUpdateEx();else scUpdate();
 }
-function _scSetThk(isEx,id,v){const l=_scArr(isEx).find(l=>l.id===id);if(l)l.thickness=v;if(isEx)scUpdateEx();else scUpdate();}
-function _scSetCN(isEx,id,v) {const l=_scArr(isEx).find(l=>l.id===id);if(l)l.customName=v;if(isEx)scUpdateEx();else scUpdate();}
+function _scSetThkCustom(isEx,id,v) {
+  const l=_scArr(isEx).find(l=>l.id===id); if(!l)return;
+  l.thickness=v;
+  if(isEx)scUpdateEx();else scUpdate();
+}
+function _scSetCN(isEx,id,v)  {const l=_scArr(isEx).find(l=>l.id===id);if(l)l.customName=v;if(isEx)scUpdateEx();else scUpdate();}
+function _scSetCPN(isEx,id,v) {const l=_scArr(isEx).find(l=>l.id===id);if(l)l.cpn=v;if(isEx)scUpdateEx();else scUpdate();}
 
 // ── Render layer stacks ──────────────────────────────────────────────────────
 function scRenderLayers()   { _scRenderStack("scLayerStack",   _SC.layers,   false); }
@@ -2298,16 +2378,47 @@ function _scRenderStack(elId, layers, isEx) {
     if(isEx)scUpdateEx();else scUpdate(); return;
   }
   const n=layers.length, fn=isEx?"scEx":"sc";
-  // Render bottom-to-top in DOM (deck at bottom, surface at top)
   const cards = layers.map((layer,i)=>{
     const td=SC_LAYER_TYPES[layer.type]||SC_LAYER_TYPES.other;
-    const exProds=isEx&&SC_EX_PRODUCTS[layer.type]?SC_EX_PRODUCTS[layer.type]:td.products;
+    const baseProdList=isEx&&SC_EX_PRODUCTS[layer.type]?SC_EX_PRODUCTS[layer.type]:td.products;
     const isOther=layer.type==="other";
     const lbl=i===0?"BOTTOM":i===n-1?"TOP":"";
     const lc=i===0?"#0057a8":i===n-1?"#1a7850":"#999";
+
+    // Type selector
     const typeSel=Object.entries(SC_LAYER_TYPES).map(([k,v])=>`<option value="${esc(k)}"${k===layer.type?" selected":""}>${esc(v.label)}</option>`).join("");
-    const prodSel=exProds.map(p=>`<option value="${esc(p.id)}"${p.id===layer.productId?" selected":""}>${esc(p.name)}</option>`).join("");
-    const thkId=(isEx?"ex":"")+"lt_"+layer.id;
+
+    // Product selector — with warranty coloring + Option Not Listed
+    const maxWr = !isEx ? (SC_MAX_WARRANTY[layer.productId]||null) : null;
+    const curIncompat = maxWr !== null && maxWr < _SC.yr;
+    const prodOpts = baseProdList.map(p=>{
+      const pMax = !isEx ? (SC_MAX_WARRANTY[p.id]||null) : null;
+      const bad = pMax !== null && pMax < _SC.yr;
+      const lbl2 = bad ? `${p.name}  ⚠ (max ${pMax}yr)` : p.name;
+      return `<option value="${esc(p.id)}"${p.id===layer.productId?" selected":""}>${esc(lbl2)}</option>`;
+    }).join("");
+    const prodSel = `<select class="f-select" style="font-size:.8rem;width:100%${curIncompat?';border-color:#c43':''}" onchange="${fn}SetLayerProduct(${layer.id},this.value)">
+      ${prodOpts}
+      <option value="__custom"${layer.productId==="__custom"?" selected":""}>Option Not Listed…</option>
+    </select>`;
+
+    // Thickness select
+    const opts = _scThkOpts(layer.type, layer.productId);
+    const isCustomThk = layer.thkCustom || (layer.thickness && !opts.some(o=>o.v===layer.thickness));
+    let thkWidget = "";
+    if(!opts.length){
+      // "other" type or no options → free text
+      thkWidget=`<input type="text" class="t-input" style="flex:1;font-size:.78rem;padding:4px 8px;min-width:0" value="${esc(layer.thickness)}" placeholder="Thickness…" oninput="${fn}SetLayerThkCustom(${layer.id},this.value)">`;
+    } else {
+      const selVal = isCustomThk ? "__custom" : (layer.thickness||"");
+      const optHtml = opts.map(o=>`<option value="${esc(o.v)}"${o.v===selVal?" selected":""}>${esc(o.l)}</option>`).join("");
+      thkWidget = `<select class="f-select" style="flex:1;font-size:.78rem" onchange="${fn}SetLayerThkSel(${layer.id},this.value)">
+        <option value="">— Select —</option>${optHtml}
+        <option value="__custom"${isCustomThk?" selected":""}>Custom…</option>
+      </select>`;
+      if(isCustomThk) thkWidget += `<input type="text" class="t-input" style="width:100%;font-size:.78rem;padding:3px 8px;margin-top:3px;min-width:0" value="${esc(layer.thickness)}" placeholder="Enter thickness…" oninput="${fn}SetLayerThkCustom(${layer.id},this.value)">`;
+    }
+
     return `<div class="sc-layer-card" draggable="true" data-layerid="${layer.id}" data-isex="${isEx?1:0}" style="border-left:4px solid ${td.cl}">
   <div class="sc-move-col">
     ${lbl?`<span class="sc-pos-lbl" style="color:${lc}">${lbl}</span>`:""}
@@ -2318,15 +2429,19 @@ function _scRenderStack(elId, layers, isEx) {
       <select class="f-select" style="flex:1;font-size:.8rem" onchange="${fn}SetLayerType(${layer.id},this.value)">${typeSel}</select>
       <button class="sc-layer-del" onclick="${fn}RemoveLayer(${layer.id})">×</button>
     </div>
-    ${isOther?`<input type="text" class="t-input" style="font-size:.8rem;width:100%;min-width:0" value="${esc(layer.customName)}" placeholder="Layer name…" oninput="${fn}SetLayerCustomName(${layer.id},this.value)">`:(prodSel?`<select class="f-select" style="font-size:.8rem;width:100%" onchange="${fn}SetLayerProduct(${layer.id},this.value)">${prodSel}</select>`:"")}
-    <div style="display:flex;align-items:center;gap:5px">
+    ${isOther
+      ? `<input type="text" class="t-input" style="font-size:.8rem;width:100%;min-width:0" value="${esc(layer.customName)}" placeholder="Layer name…" oninput="${fn}SetLayerCustomName(${layer.id},this.value)">`
+      : `${prodSel}
+    ${layer.productId==="__custom"?`<input type="text" class="t-input" style="font-size:.8rem;width:100%;margin-top:3px;min-width:0" value="${esc(layer.cpn)}" placeholder="Describe product…" oninput="${fn}SetLayerCPN(${layer.id},this.value)">`:``}
+    ${curIncompat?`<div class="sc-wr-warn">⚠ Not allowed for ${_SC.yr}yr warranty — select a compatible product</div>`:``}`}
+    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px">
       <span style="font-size:.7rem;color:var(--muted);min-width:58px;white-space:nowrap">Thickness:</span>
-      <input type="text" id="${thkId}" class="t-input" style="flex:1;font-size:.78rem;padding:4px 8px;min-width:0" value="${esc(layer.thickness)}" placeholder="e.g. 2 inch" onchange="${fn}SetLayerThickness(${layer.id},this.value)">
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:0">${thkWidget}</div>
     </div>
   </div>
 </div>`;
   });
-  el.innerHTML = cards.reverse().join(""); // deck at bottom of UI
+  el.innerHTML = cards.reverse().join("");
   if(!el.dataset.dragReady) { _scInitDrag(el); el.dataset.dragReady="1"; }
 }
 
@@ -2443,8 +2558,9 @@ function _scToSvgLayer(layer) {
   const isKEE=["9500","9600","9700"].includes(layer.productId);
   const isWh=layer.productId?.includes("-W")||prod?.name?.toLowerCase().includes("white");
   let cl=td.cl, tx=td.tx, hatch=td.hatch;
+  const prodNm=layer.productId==="__custom"?(layer.cpn||"Custom product"):(prod?.name||td.label);
   let lb=layer.type==="other"?(layer.customName||"Custom"):td.label;
-  let sub=layer.type==="other"?(layer.thickness||""):((prod?.name||td.label)+(layer.thickness?` · ${layer.thickness}`:""));
+  let sub=layer.type==="other"?(layer.thickness||""):(prodNm+(layer.thickness?` · ${layer.thickness}`:""));
   if(layer.type==="cap"){
     if(isKEE){cl="#2a7850";tx="#dfd";hatch=undefined;lb="KEE Membrane";}
     else if(isWh){cl="#d8d8d2";tx="#555";hatch="gW";}
@@ -2462,7 +2578,7 @@ function _scRenderSpec(el, layers, isEx) {
     const td=SC_LAYER_TYPES[layer.type]||SC_LAYER_TYPES.other;
     const exProds=isEx&&SC_EX_PRODUCTS[layer.type]?SC_EX_PRODUCTS[layer.type]:td.products;
     const prod=exProds.find(p=>p.id===layer.productId);
-    const name=layer.type==="other"?(layer.customName||"Custom Layer"):(prod?.name||td.label);
+    const name=layer.type==="other"?(layer.customName||"Custom Layer"):layer.productId==="__custom"?(layer.cpn||"Custom product"):(prod?.name||td.label);
     const url=layer.productId?PROD_URLS[layer.productId]||null:null;
     const thk=layer.thickness?`<span class="sc-spec-num">${esc(layer.thickness)}</span>`:"";
     const nm=url?`<a href="${url}" target="_blank" rel="noopener" class="sc-spec-link">${esc(name)}</a>`:`<span>${esc(name)}</span>`;

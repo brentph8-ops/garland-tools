@@ -237,6 +237,7 @@ button,input,select,textarea { font:inherit; }
 const SUPABASE_URL  = "https://azrmxqrufdviffgytxws.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF6cm14cXJ1ZmR2aWZmZ3l0eHdzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NzEwMTIsImV4cCI6MjA5NTQ0NzAxMn0.fnLxA9iLPRwZ9A5daTEf-yBeWX6LZJ9LAfSHeuo3jg8";
 const ALLOWED_DOMAIN = "@garlandco.com";
+const ALLOWED_EMAILS = ["acstitts@gmail.com", "ryan@trutec.ai", "ross@trutec.ai"];
 
 const _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 let _appInited = false;
@@ -259,9 +260,10 @@ function _showApp(user) {
 async function _handleSession(session) {
   const user = session?.user;
   if (!user) { _showAuthWall(false, ""); return; }
-  if (!user.email.toLowerCase().endsWith(ALLOWED_DOMAIN)) {
+  const emailLower = user.email.toLowerCase();
+  if (!emailLower.endsWith(ALLOWED_DOMAIN) && !ALLOWED_EMAILS.includes(emailLower)) {
     await _sb.auth.signOut();
-    _showAuthWall(false, "Only @garlandco.com accounts are authorized.");
+    _showAuthWall(false, "Only authorized accounts may access this tool.");
     return;
   }
   _showApp(user);

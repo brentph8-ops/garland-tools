@@ -131,6 +131,14 @@ a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
 .sc-drag-handle { cursor:grab; padding:4px 2px; color:#bbb; font-size:1.1rem; line-height:1; user-select:none; touch-action:none; }
 .sc-drag-handle:active { cursor:grabbing; color:#888; }
 .sc-wr-warn { font-size:.68rem; color:#c43; font-weight:700; margin-top:3px; display:flex; align-items:center; gap:3px; }
+.sc-diagram-hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.sc-expand-btn { background:none; border:1px solid var(--line); border-radius:5px; cursor:pointer; padding:3px 5px; color:var(--muted); font-size:.8rem; line-height:1; display:flex; align-items:center; gap:3px; }
+.sc-expand-btn:hover { border-color:var(--blue); color:var(--blue); background:#f0f6ff; }
+#scDiagramModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:3000; align-items:center; justify-content:center; padding:16px; }
+#scDiagramModal.open { display:flex; }
+#scDiagramModal .sc-modal-box { background:var(--card); border-radius:12px; padding:18px; width:min(760px,96vw); max-height:92vh; overflow-y:auto; box-shadow:0 8px 40px rgba(0,0,0,.35); }
+#scDiagramModal .sc-modal-title { font-size:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-bottom:12px; }
+#scDiagramModal .sc-modal-close { background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--muted); line-height:1; }
 #scPanelsWrap.sc-both { display:flex; gap:14px; align-items:start; }
 #scPanelsWrap.sc-both > .sc-layout { flex:1; min-width:0; }
 @media(max-width:900px){ #scPanelsWrap.sc-both { flex-direction:column; } }
@@ -406,7 +414,10 @@ a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
     </div>
     <div>
       <div class="panel" style="margin-bottom:12px;padding:14px 16px;">
-        <div class="sc-diagram-title">Roof Cross-Section</div>
+        <div class="sc-diagram-hdr">
+          <div class="sc-diagram-title" style="margin-bottom:0">Roof Cross-Section</div>
+          <button class="sc-expand-btn" onclick="scExpandDiagram(false)" title="Expand diagram">⤢ Expand</button>
+        </div>
         <div id="scDiagramWrap"></div>
       </div>
       <div class="panel" style="padding:14px 16px;">
@@ -428,7 +439,10 @@ a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
     </div>
     <div>
       <div class="panel" style="margin-bottom:12px;padding:14px 16px;">
-        <div class="sc-diagram-title" style="color:var(--orange)">Existing Roof Cross-Section</div>
+        <div class="sc-diagram-hdr">
+          <div class="sc-diagram-title" style="margin-bottom:0;color:var(--orange)">Existing Roof Cross-Section</div>
+          <button class="sc-expand-btn" onclick="scExpandDiagram(true)" title="Expand diagram">⤢ Expand</button>
+        </div>
         <div id="scExDiagramWrap"></div>
       </div>
       <div class="panel" style="padding:14px 16px;">
@@ -440,6 +454,17 @@ a.chip-link:hover { background:#d8e8ff; text-decoration:underline; }
   </div>
 
   </div><!-- /scPanelsWrap -->
+
+  <!-- Diagram expand modal -->
+  <div id="scDiagramModal" onclick="if(event.target===this)scCloseDiagramModal()">
+    <div class="sc-modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div id="scDiagramModalTitle" class="sc-modal-title"></div>
+        <button class="sc-modal-close" onclick="scCloseDiagramModal()">×</button>
+      </div>
+      <div id="scDiagramModalContent"></div>
+    </div>
+  </div>
 
   <!-- Projects dialog -->
   <div id="scProjectsDialog" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;align-items:center;justify-content:center;">
@@ -2534,6 +2559,25 @@ function _scRenderStack(elId, layers, isEx) {
     });
   };
 })();
+
+// ── Diagram expand modal ─────────────────────────────────────────────────────
+function scExpandDiagram(isEx) {
+  const layers = isEx ? _SC.exLayers : _SC.layers;
+  if(!layers.length) return;
+  const title = isEx ? "Existing Roof Cross-Section" : "New Roof Cross-Section";
+  const svgLayers = layers.map(_scToSvgLayer).reverse();
+  const svgHtml = scSVG(svgLayers, 700, 12, 12, 676, isEx);
+  document.getElementById("scDiagramModalTitle").textContent = title;
+  document.getElementById("scDiagramModalTitle").style.color = isEx ? "var(--orange)" : "var(--blue)";
+  document.getElementById("scDiagramModalContent").innerHTML = svgHtml;
+  document.getElementById("scDiagramModal").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function scCloseDiagramModal() {
+  document.getElementById("scDiagramModal").classList.remove("open");
+  document.body.style.overflow = "";
+}
+document.addEventListener("keydown", e => { if(e.key==="Escape") scCloseDiagramModal(); });
 
 // ── Diagram + spec update ────────────────────────────────────────────────────
 function scUpdate() {
